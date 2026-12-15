@@ -1,7 +1,5 @@
-const SHEET_ID = '1H8VjQ4cSiOKzghHHUsna8KWBzVYm-YB-GPgj_haSr88';
-const PUBLISHED_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQYjGO3WyNoP4Pg3AJ8neCz4GYD1o9wVOjWnxvyIGpmImV3KnERKDG3Q_1_TdtQxWGwC22E8CbM6SWf/pub?output=csv';
-const GVIZ_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv`;
-const FAQ_BACKUP_KEY = 'seti_faq_dev_backup_v1';
+const FAQ_JSON_URL = '../data/faq.json';
+const FAQ_BACKUP_KEY = 'seti_faq_dev_json_backup_v1';
 
 const rulebookLinks = {
     KO: {
@@ -106,6 +104,8 @@ const i18n = {
         loading: 'FAQ 데이터를 불러오는 중입니다.',
         loadErrorTitle: 'FAQ 데이터를 불러오지 못했습니다.',
         loadErrorDesc: '네트워크 연결을 확인한 뒤 다시 시도해 주세요.',
+        missingJsonTitle: 'data/faq.json 파일을 아직 찾을 수 없습니다.',
+        missingJsonDesc: 'GitHub Actions의 "Sync SETI FAQ Data" 워크플로우를 한 번 실행해 JSON을 생성해 주세요.',
         retryBtn: '다시 불러오기',
         copiedToast: 'FAQ 링크를 복사했습니다.',
         copyFailedToast: '링크를 복사하지 못했습니다.',
@@ -150,6 +150,8 @@ const i18n = {
         loading: 'Loading FAQ data...',
         loadErrorTitle: 'Could not load FAQ data.',
         loadErrorDesc: 'Check your internet connection and try reloading.',
+        missingJsonTitle: 'data/faq.json has not been generated yet.',
+        missingJsonDesc: 'Run the "Sync SETI FAQ Data" GitHub Actions workflow once to generate it.',
         retryBtn: 'Try again',
         copiedToast: 'FAQ link copied.',
         copyFailedToast: 'Could not copy link.',
@@ -163,6 +165,7 @@ const i18n = {
 };
 
 let faqData = [];
+let dataGeneratedAt = '';
 let currentLang = detectLanguage();
 let currentTheme = detectTheme();
 let currentEdition = '전체';
@@ -333,27 +336,37 @@ function collectAllCardCodes(questionText) {
     return found;
 }
 
-// Data adapter: keep future JSON migration isolated here.
-function normalizeSheetRow(item, idx) {
-    const cat_ko = item['카테고리 (KO)'] ? item['카테고리 (KO)'].trim() : (item['카테고리'] ? item['카테고리'].trim() : '기타');
-    const cat_en = item['카테고리 (EN)'] ? item['카테고리 (EN)'].trim() : (categoryMap[cat_ko] || cat_ko);
-    let edition = item['구분'] ? item['구분'].trim() : '';
-    if (!edition) {
-        edition = (cat_ko.includes('확장') || cat_ko.includes('기관') || cat_ko.includes('프로모')) ? '확장' : '본판';
-    }
-    const q_ko = item['질문 (KO)'] ? item['질문 (KO)'].trim() : (item['질문'] ? item['질문'].trim() : '');
-    const a_ko = item['답변 (KO)'] ? item['답변 (KO)'].trim() : (item['답변'] ? item['답변'].trim() : '');
-    const q_en = item['질문 (EN)'] ? item['질문 (EN)'].trim() : q_ko;
-    const a_en = item['답변 (EN)'] ? item['답변 (EN)'].trim() : a_ko;
+function formatUpdatedDate(isoString) {
+    if (!isoString) return '';
+    const date = new Date(isoString);
+    if (Number.isNaN(date.getTime())) return '';
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
 
-    const codeSet = new Set([
-        ...collectAllCardCodes(q_ko),
-        ...collectAllCardCodes(q_en)
-    ]);
+// Data adapter for static data/faq.json entries.
+function normalizeJsonItem(item, idx) {
+    const cat_ko = String(item.cat_ko || '기타').trim();
+    const cat_en = String(item.cat_en || categoryMap[cat_ko] || cat_ko).trim();
+    const edition = item.edition === '확장' ? '확장' : '본판';
+    const q_ko = String(item.q_ko || '').trim();
+    const a_ko = String(item.a_ko || '').trim();
+    const q_en = String(item.q_en || q_ko).trim();
+    const a_en = String(item.a_en || a_ko).trim();
+
+    const codeSet = new Set(Array.isArray(item.cardCodes) && item.cardCodes.length
+        ? item.cardCodes
+        : [...collectAllCardCodes(q_ko), ...collectAllCardCodes(q_en)]);
+
+    const aliases = Array.isArray(item.aliases)
+        ? item.aliases.map(v => String(v || '').trim()).filter(Boolean)
+        : [];
 
     return {
-        id: idx,
-        faqId: (item['ID'] || '').trim().toLowerCase(),
+        id: Number.isInteger(item.id) ? item.id : idx,
+        faqId: String(item.faqId || '').trim().toLowerCase(),
         edition,
         cat_ko,
         cat_en,
@@ -361,7 +374,8 @@ function normalizeSheetRow(item, idx) {
         a_ko,
         q_en,
         a_en,
-        cardCodes: Array.from(codeSet)
+        cardCodes: Array.from(codeSet),
+        aliases
     };
 }
 
@@ -442,7 +456,13 @@ function updateTabCounts() {
     document.getElementById('mob-count-all').textContent = isLoaded ? total : '-';
     document.getElementById('mob-count-base').textContent = isLoaded ? baseCount : '-';
     document.getElementById('mob-count-exp').textContent = isLoaded ? expCount : '-';
-    document.getElementById('data-status').textContent = isLoaded ? t.statusSynced(total) : t.statusLoading;
+    const statusEl = document.getElementById('data-status');
+    if (isLoaded) {
+        const dateStr = formatUpdatedDate(dataGeneratedAt);
+        statusEl.textContent = dateStr ? `${t.statusSynced(total)} · ${dateStr}` : t.statusSynced(total);
+    } else {
+        statusEl.textContent = t.statusLoading;
+    }
 }
 
 function setEdition(edition) {
@@ -529,6 +549,7 @@ function getFaqSearchText(item) {
     const fields = {
         questions: [item.q_ko, item.q_en].map(normalizeSearchText),
         answers: [item.a_ko, item.a_en].map(answerText),
+        aliases: (item.aliases || []).map(normalizeSearchText),
         cardCodes: codeSet
     };
     faqSearchCache.set(item, fields);
@@ -642,11 +663,11 @@ function renderFAQs() {
         if (!matchesEdition || !matchesCategory) return false;
         if (!rawQuery) return true;
 
-        const { questions, answers, cardCodes } = getFaqSearchText(item);
+        const { questions, answers, aliases, cardCodes } = getFaqSearchText(item);
         if (cardMatch) {
             return cardCodes.has(cardMatch.canonical) || questions.some(text => cardMatch.regex.test(text));
         }
-        const fields = [...questions, ...answers];
+        const fields = [...questions, ...answers, ...aliases];
         if (!terms.every(term => fields.some(text => text.includes(term)))) return false;
 
         const titleText = questions.join(' ');
@@ -847,9 +868,11 @@ function checkDeepLink() {
 
 function restoreFaqBackup() {
     try {
-        const data = JSON.parse(readPreference(FAQ_BACKUP_KEY));
-        if (!Array.isArray(data) || !data.length) return false;
-        faqData = data;
+        const saved = JSON.parse(readPreference(FAQ_BACKUP_KEY));
+        const rawItems = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.items) ? saved.items : null);
+        if (!rawItems || !rawItems.length) return false;
+        faqData = rawItems.map((row, idx) => normalizeJsonItem(row, idx));
+        dataGeneratedAt = (!Array.isArray(saved) && saved.generated_at) ? String(saved.generated_at) : '';
         isLoaded = true;
         setLanguage(currentLang, 'system');
         showToast(i18n[currentLang].backupToast);
@@ -859,7 +882,7 @@ function restoreFaqBackup() {
     }
 }
 
-async function loadCSV(isManualRefresh = false) {
+async function loadFAQJson(isManualRefresh = false) {
     const generation = ++loadGeneration;
     if (activeLoadController) activeLoadController.abort();
     const reloadBtn = document.getElementById('reloadBtn');
@@ -868,42 +891,50 @@ async function loadCSV(isManualRefresh = false) {
     isLoaded = false;
     updateTabCounts();
 
-    const sources = [PUBLISHED_URL, GVIZ_URL];
-    for (const address of sources) {
-        const controller = new AbortController();
-        activeLoadController = controller;
-        const timeout = setTimeout(() => controller.abort(), 12000);
-        try {
-            const response = await fetch(address, { cache: 'no-store', signal: controller.signal });
-            if (!response.ok) continue;
-            const csv = await response.text();
-            if (generation !== loadGeneration) return;
-            if (typeof Papa === 'undefined') break;
-            const results = Papa.parse(csv, { header: true, skipEmptyLines: true });
-            if (results.errors.length) continue;
+    const controller = new AbortController();
+    activeLoadController = controller;
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    let isNotFound = false;
 
-            const parsed = results.data
-                .map((row, idx) => normalizeSheetRow(row, idx))
+    try {
+        const url = isManualRefresh ? `${FAQ_JSON_URL}?_t=${Date.now()}` : FAQ_JSON_URL;
+        const response = await fetch(url, {
+            cache: isManualRefresh ? 'no-store' : 'no-cache',
+            signal: controller.signal
+        });
+        if (response.status === 404) {
+            isNotFound = true;
+        } else if (response.ok) {
+            const payload = await response.json();
+            if (generation !== loadGeneration) return;
+            const rawItems = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.items) ? payload.items : []);
+            const parsed = rawItems
+                .map((row, idx) => normalizeJsonItem(row, idx))
                 .filter(item => item.q_ko !== '' || item.q_en !== '');
 
-            if (!parsed.length) continue;
-            faqData = parsed;
-            isLoaded = true;
-            writePreference(FAQ_BACKUP_KEY, JSON.stringify(parsed));
-            setLanguage(currentLang, 'system');
-            if (reloadBtn) reloadBtn.classList.remove('is-spinning');
-            if (isManualRefresh) showToast(i18n[currentLang].reloadedToast);
-            checkDeepLink();
-            return;
-        } catch (error) {
-            if (generation !== loadGeneration) return;
-        } finally {
-            clearTimeout(timeout);
+            if (parsed.length) {
+                faqData = parsed;
+                dataGeneratedAt = (!Array.isArray(payload) && payload.generated_at) ? String(payload.generated_at) : '';
+                isLoaded = true;
+                writePreference(FAQ_BACKUP_KEY, JSON.stringify({
+                    generated_at: dataGeneratedAt,
+                    items: parsed
+                }));
+                setLanguage(currentLang, 'system');
+                if (reloadBtn) reloadBtn.classList.remove('is-spinning');
+                if (isManualRefresh) showToast(i18n[currentLang].reloadedToast);
+                checkDeepLink();
+                return;
+            }
         }
+    } catch (error) {
+        if (generation !== loadGeneration) return;
+    } finally {
+        clearTimeout(timeout);
     }
 
     if (reloadBtn) reloadBtn.classList.remove('is-spinning');
-    if (restoreFaqBackup()) {
+    if (!isNotFound && restoreFaqBackup()) {
         checkDeepLink();
         return;
     }
@@ -912,8 +943,8 @@ async function loadCSV(isManualRefresh = false) {
     document.getElementById('resultSummary').textContent = '';
     document.getElementById('faqList').innerHTML = `
         <div class="state-panel is-error">
-            <p class="state-title">${escapeHtml(t.loadErrorTitle)}</p>
-            <p class="state-desc">${escapeHtml(t.loadErrorDesc)}</p>
+            <p class="state-title">${escapeHtml(isNotFound ? t.missingJsonTitle : t.loadErrorTitle)}</p>
+            <p class="state-desc">${escapeHtml(isNotFound ? t.missingJsonDesc : t.loadErrorDesc)}</p>
             <button type="button" onclick="refreshFaqData()" class="primary-btn">${escapeHtml(t.retryBtn)}</button>
         </div>
     `;
@@ -921,7 +952,7 @@ async function loadCSV(isManualRefresh = false) {
 
 function refreshFaqData() {
     try { localStorage.removeItem(FAQ_BACKUP_KEY); } catch (error) {}
-    loadCSV(true);
+    loadFAQJson(true);
 }
 
 // Mobile drawer control
@@ -975,4 +1006,4 @@ window.addEventListener('hashchange', checkDeepLink);
 
 setTheme(currentTheme, false);
 setLanguage(currentLang, 'system');
-loadCSV(false);
+loadFAQJson(false);
