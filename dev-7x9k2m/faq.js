@@ -176,7 +176,6 @@ function showToast(msg) {
     toastTimer = setTimeout(() => toast.classList.add('is-hidden'), 2600);
 }
 
-// Data adapter: keep future JSON migration isolated here.
 function normalizeSheetRow(item, idx) {
     const cat_ko = item['카테고리 (KO)'] ? item['카테고리 (KO)'].trim() : (item['카테고리'] ? item['카테고리'].trim() : '기타');
     const cat_en = item['카테고리 (EN)'] ? item['카테고리 (EN)'].trim() : (categoryMap[cat_ko] || cat_ko);
@@ -517,7 +516,7 @@ function renderFAQs() {
         return `
         <article class="faq-row${isOpen ? ' is-open' : ''}" id="faq-card-${item.id}">
             <button type="button" id="faq-toggle-${item.id}" class="faq-trigger" aria-expanded="${isOpen}" aria-controls="answer-${item.id}" onclick="toggleFAQ(${item.id})">
-                <div>
+                <div class="faq-trigger-main">
                     <div class="faq-meta-line">
                         ${code ? `<span class="card-code-tag">${escapeHtml(code)}</span>` : ''}
                         <span class="edition-tag ${isExp ? 'is-exp' : 'is-base'}">${escapeHtml(edLabel)}</span>
