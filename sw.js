@@ -1,18 +1,20 @@
 const CACHE_PREFIX = 'seti-faq-';
-const CACHE_NAME = CACHE_PREFIX + 'v10';
+const CACHE_NAME = CACHE_PREFIX + 'v11';
 const LOCAL_ASSETS = [
-  './', './index.html', './randomizer.html', './manifest.json',
-  './icon-192.png', './icon-512.png',
-  './shared.js', './faq.js', './randomizer.js'
+  './', './index.html', './randomizer.html', './solar-system.html',
+  './manifest.json', './icon-192.png', './icon-512.png',
+  './shared.js', './faq.js', './randomizer.js', './solar-system.js',
+  './data/faq.json',
+  './assets/solar/sun-cutout.png',
+  './assets/solar/wheel1-cutout.png',
+  './assets/solar/wheel2-cutout.png',
+  './assets/solar/wheel3-cutout.png',
+  './assets/solar/wheel4-cutout.png'
 ];
-const EXTERNAL_ASSETS = [
-  'https://cdn.tailwindcss.com/',
-  'https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js'
-];
-const FAQ_URLS = [
-  'https://docs.google.com/spreadsheets/d/e/2PACX-1vQYjGO3WyNoP4Pg3AJ8neCz4GYD1o9wVOjWnxvyIGpmImV3KnERKDG3Q_1_TdtQxWGwC22E8CbM6SWf/pub?output=csv',
-  'https://docs.google.com/spreadsheets/d/1H8VjQ4cSiOKzghHHUsna8KWBzVYm-YB-GPgj_haSr88/gviz/tq?tqx=out:csv'
-];
+
+function faqDataKey() {
+  return new URL('./data/faq.json', self.registration.scope).href;
+}
 
 // Cache only this app's resources, excluding tracking and non-GET requests.
 function cacheKey(request) {
@@ -22,9 +24,8 @@ function cacheKey(request) {
   url.searchParams.delete('_t');
   url.searchParams.sort();
   const href = url.href;
-  const local = LOCAL_ASSETS.map(path => new URL(path, self.registration.scope).href);
-  const allowed = [...local, ...EXTERNAL_ASSETS, ...FAQ_URLS].map(value => {
-    const resource = new URL(value);
+  const allowed = LOCAL_ASSETS.map(path => {
+    const resource = new URL(path, self.registration.scope);
     resource.searchParams.sort();
     return resource.href;
   });
@@ -34,9 +35,7 @@ function cacheKey(request) {
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(LOCAL_ASSETS);
-    // A CDN outage must not prevent installation of the local app shell.
-    await Promise.allSettled(EXTERNAL_ASSETS.map(url => cache.add(url)));
+    await Promise.allSettled(LOCAL_ASSETS.map(path => cache.add(path)));
     await self.skipWaiting();
   })());
 });
@@ -51,10 +50,14 @@ self.addEventListener('activate', event => {
 });
 
 function markDataSource(response, key, source) {
-  if (!key.startsWith('https://docs.google.com/') || !response.ok) return response;
+  if (key !== faqDataKey() || !response.ok) return response;
   const headers = new Headers(response.headers);
   headers.set('X-SETI-Data-Source', source);
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
 }
 
 async function networkFirst(request, key) {
@@ -88,4 +91,3 @@ self.addEventListener('fetch', event => {
   const key = cacheKey(event.request);
   if (key) event.respondWith(networkFirst(event.request, key));
 });
-

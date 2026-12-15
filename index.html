@@ -3,157 +3,1362 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" id="metaThemeColor" content="#0b1320">
     <title>SETI 보드게임 FAQ / SETI Board Game FAQ</title>
-    
-    <!-- Google tag (gtag.js) - GA4 트래픽 및 맞춤 이벤트 추적 -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-D8WD3NKS7N"></script>
-    <script src="./shared.js"></script>
 
     <!-- PWA 메타 태그 및 매니페스트 등록 -->
     <link rel="manifest" href="./manifest.json">
-    <meta name="theme-color" content="#0d1117">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="SETI FAQ">
     <link rel="icon" type="image/png" href="./icon-192.png">
     <link rel="apple-touch-icon" href="./icon-512.png">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap">
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <script>
+        // Prevent theme flash before first paint: follow OS/browser preference on first visit.
+        (function initThemeEarly() {
+            var saved = null;
+            try { saved = localStorage.getItem('seti_theme'); } catch (e) {}
+            var theme = (saved === 'light' || saved === 'dark')
+                ? saved
+                : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', theme);
+            var meta = document.getElementById('metaThemeColor');
+            if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b1320' : '#f4f7fb');
+        })();
+    </script>
+
     <style>
-        body { background-color: #0d1117; color: #c9d1d9; font-family: system-ui, -apple-system, sans-serif; }
-        .faq-item { background-color: #161b22; border: 1px solid #30363d; transition: all 0.2s ease; }
-        .faq-item:hover { border-color: #58a6ff; }
-        .tab-btn, .lang-btn { background-color: #161b22; border: 1px solid #30363d; color: #8b949e; }
-        .tab-btn.active, .lang-btn.active { background-color: #1f6beb; border-color: #388bfd; color: #ffffff; font-weight: 600; }
-        .category-btn { background-color: #21262d; color: #8b949e; }
-        .category-btn.active { background-color: #388bfd; color: #ffffff; }
-        button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-visible {
-            outline: 3px solid #58a6ff !important; outline-offset: 3px;
+        /* Dark Mode (Default Observatory Star-Chart Palette) */
+        :root,
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --bg-canvas: #0b1320;
+            --bg-panel: #121d2f;
+            --bg-elevated: #17253b;
+            --bg-topbar: rgba(11, 19, 32, 0.94);
+            --bg-row-open: rgba(18, 29, 47, 0.42);
+            --bg-en-box: rgba(11, 19, 32, 0.52);
+            --bg-actions: rgba(11, 19, 32, 0.28);
+            --bg-hover-subtle: rgba(255, 255, 255, 0.035);
+            --bg-backdrop: rgba(5, 10, 18, 0.65);
+            --border-hairline: #22324a;
+            --border-strong: #33496a;
+            --ink-primary: #eaf0f8;
+            --ink-body: #dbe5f4;
+            --ink-en-body: #c2d1e5;
+            --ink-secondary: #8ea2be;
+            --ink-muted: #667b99;
+            --ink-hover: #ffffff;
+            --accent-signal: #e5a93c;
+            --accent-signal-ink: #0b1320;
+            --accent-signal-soft: rgba(229, 169, 60, 0.14);
+            --accent-signal-border: rgba(229, 169, 60, 0.34);
+            --accent-orbit: #5bb8c9;
+            --accent-orbit-soft: rgba(91, 184, 201, 0.14);
+            --danger: #e06c75;
+            --motif-opacity: 0.22;
+            --shadow-elevated: 0 12px 32px rgba(4, 8, 15, 0.55);
+            --shadow-drawer: 16px 0 40px rgba(0, 0, 0, 0.55);
+            --font-display: 'Space Grotesk', 'Pretendard Variable', 'Pretendard', system-ui, sans-serif;
+            --font-body: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --rail-width: 268px;
+        }
+
+        /* Light Mode (Observatory Daylight Technical Manual Palette) */
+        :root[data-theme="light"] {
+            color-scheme: light;
+            --bg-canvas: #f4f7fb;
+            --bg-panel: #ffffff;
+            --bg-elevated: #e9eff7;
+            --bg-topbar: rgba(244, 247, 251, 0.94);
+            --bg-row-open: rgba(255, 255, 255, 0.85);
+            --bg-en-box: #f0f4fa;
+            --bg-actions: #f7f9fc;
+            --bg-hover-subtle: rgba(15, 27, 45, 0.04);
+            --bg-backdrop: rgba(15, 27, 45, 0.42);
+            --border-hairline: #d4dfec;
+            --border-strong: #b5c5da;
+            --ink-primary: #0f1b2d;
+            --ink-body: #1e2e45;
+            --ink-en-body: #374b66;
+            --ink-secondary: #475b75;
+            --ink-muted: #5c6f8a;
+            --ink-hover: #000000;
+            --accent-signal: #a66308;
+            --accent-signal-ink: #ffffff;
+            --accent-signal-soft: rgba(166, 99, 8, 0.10);
+            --accent-signal-border: rgba(166, 99, 8, 0.28);
+            --accent-orbit: #0e7285;
+            --accent-orbit-soft: rgba(14, 114, 133, 0.10);
+            --danger: #c43642;
+            --motif-opacity: 0.28;
+            --shadow-elevated: 0 12px 28px rgba(15, 27, 45, 0.14);
+            --shadow-drawer: 16px 0 36px rgba(15, 27, 45, 0.18);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            background-color: var(--bg-canvas);
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background-color: var(--bg-canvas);
+            color: var(--ink-primary);
+            font-family: var(--font-body);
+            font-size: 15px;
+            line-height: 1.65;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button, input, a {
+            font: inherit;
+            color: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent-signal);
+            outline-offset: 2px;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            max-width: min(420px, calc(100vw - 32px));
+            padding: 12px 16px;
+            background: var(--bg-panel);
+            border: 1px solid var(--accent-signal);
+            border-radius: var(--radius-md);
+            color: var(--ink-primary);
+            font-size: 13.5px;
+            box-shadow: var(--shadow-elevated);
+        }
+
+        .toast.is-hidden {
+            display: none;
+        }
+
+        .toast-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-signal);
+            flex-shrink: 0;
+        }
+
+        /* App Shell */
+        .app-shell {
+            display: grid;
+            grid-template-columns: var(--rail-width) minmax(0, 1fr);
+            max-width: 1120px;
+            margin: 0 auto;
+            min-height: 100vh;
+        }
+
+        /* Left Control Rail */
+        .rail {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            padding: 28px 20px 32px;
+            border-right: 1px solid var(--border-hairline);
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border-strong) transparent;
+        }
+
+        .brand-block {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .brand-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .brand-title {
+            margin: 0;
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--ink-primary);
+        }
+
+        .brand-sub {
+            margin: 0;
+            font-size: 13px;
+            color: var(--ink-secondary);
+            line-height: 1.45;
+        }
+
+        /* Language, Theme & Refresh Controls */
+        .utility-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .utility-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .utility-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .lang-switch {
+            display: inline-flex;
+            width: 100%;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-sm);
+            padding: 2px;
+        }
+
+        .lang-btn {
+            flex: 1;
+            padding: 5px 10px;
+            font-size: 12.5px;
+            font-weight: 600;
+            border-radius: 4px;
+            color: var(--ink-secondary);
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .lang-btn:hover {
+            color: var(--ink-primary);
+        }
+
+        .lang-btn.is-active {
+            background: var(--accent-signal);
+            color: var(--accent-signal-ink);
+        }
+
+        .icon-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 6px 10px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--ink-secondary);
+            background: var(--bg-panel);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-sm);
+            transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .icon-action-btn:hover {
+            border-color: var(--border-strong);
+            color: var(--ink-primary);
+        }
+
+        .icon-action-btn.is-icon-only {
+            padding: 6px 8px;
+        }
+
+        .icon-action-btn.is-spinning svg {
+            animation: spin 0.9s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Theme Icon Visibility */
+        .theme-icon-sun { display: none; }
+        .theme-icon-moon { display: block; }
+        :root[data-theme="dark"] .theme-icon-sun { display: block; }
+        :root[data-theme="dark"] .theme-icon-moon { display: none; }
+
+        /* Rail Sections */
+        .rail-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .rail-heading {
+            margin: 0;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink-muted);
+        }
+
+        /* Edition Segmented Control */
+        .edition-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            padding: 3px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-sm);
+        }
+
+        .tab-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 7px 4px;
+            border-radius: 4px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--ink-secondary);
+            line-height: 1.25;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--ink-primary);
+        }
+
+        .tab-btn.is-active {
+            background: var(--bg-elevated);
+            color: var(--ink-primary);
+            box-shadow: inset 0 0 0 1px var(--border-strong);
+        }
+
+        .tab-count {
+            font-variant-numeric: tabular-nums;
+            font-size: 11px;
+            color: var(--ink-muted);
+            margin-top: 2px;
+        }
+
+        .tab-btn.is-active .tab-count {
+            color: var(--accent-signal);
+            font-weight: 600;
+        }
+
+        /* Category List */
+        .category-list {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .category-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 7px 10px;
+            border-radius: var(--radius-sm);
+            font-size: 13.5px;
+            color: var(--ink-secondary);
+            text-align: left;
+            transition: background-color 0.12s ease, color 0.12s ease;
+        }
+
+        .category-btn:hover {
+            background: var(--bg-hover-subtle);
+            color: var(--ink-primary);
+        }
+
+        .category-btn.is-active {
+            background: var(--accent-signal-soft);
+            color: var(--ink-primary);
+            font-weight: 600;
+        }
+
+        .category-count {
+            font-variant-numeric: tabular-nums;
+            font-size: 12px;
+            color: var(--ink-muted);
+        }
+
+        .category-btn.is-active .category-count {
+            color: var(--accent-signal);
+        }
+
+        /* Reference Links in Rail */
+        .ref-divider {
+            height: 1px;
+            background: var(--border-hairline);
+            margin: 4px 0;
+        }
+
+        .ref-links {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .ref-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 6px 8px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            color: var(--ink-secondary);
+            text-decoration: none;
+            transition: background-color 0.12s ease, color 0.12s ease;
+        }
+
+        .ref-link:hover {
+            background: var(--bg-hover-subtle);
+            color: var(--ink-primary);
+        }
+
+        .ref-link.is-primary-tool {
+            color: var(--ink-primary);
+        }
+
+        .ref-link svg {
+            flex-shrink: 0;
+            color: var(--ink-muted);
+        }
+
+        .rulebook-details summary {
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 8px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--ink-primary);
+            cursor: pointer;
+        }
+
+        .rulebook-details summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .rulebook-details summary:hover {
+            background: var(--bg-hover-subtle);
+        }
+
+        .rulebook-details[open] summary .chevron-icon {
+            transform: rotate(180deg);
+        }
+
+        .chevron-icon {
+            transition: transform 0.15s ease;
+        }
+
+        .rulebook-sublist {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            padding: 4px 0 4px 10px;
+            margin-left: 8px;
+            border-left: 1px solid var(--border-hairline);
+        }
+
+        .rulebook-sublist .ref-link {
+            font-size: 12.5px;
+            padding: 5px 8px;
+        }
+
+        /* Mobile Header (hidden on desktop) */
+        .mobile-topbar {
+            display: none;
+        }
+
+        .mobile-drawer-backdrop {
+            display: none;
+        }
+
+        /* Main Reading Column */
+        .main-column {
+            min-width: 0;
+            width: 100%;
+            padding: 28px 36px 72px;
+        }
+
+        /* Hero: Signal Search Console */
+        .search-console {
+            position: relative;
+            overflow: hidden;
+            padding: 24px 24px 20px;
+            margin-bottom: 24px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-md);
+        }
+
+        .orbital-motif {
+            position: absolute;
+            top: -48px;
+            right: -36px;
+            width: 240px;
+            height: 240px;
+            pointer-events: none;
+            opacity: var(--motif-opacity);
+        }
+
+        .console-head {
+            position: relative;
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .console-title {
+            margin: 0;
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--ink-primary);
+        }
+
+        .console-meta {
+            font-size: 12.5px;
+            color: var(--ink-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .search-field-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            color: var(--ink-muted);
+            pointer-events: none;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 13px 82px 13px 42px;
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            color: var(--ink-primary);
+            font-size: 15px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .search-input::placeholder {
+            color: var(--ink-muted);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent-signal);
+            box-shadow: 0 0 0 3px var(--accent-signal-soft);
+        }
+
+        .search-right-controls {
+            position: absolute;
+            right: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .kbd-hint {
+            padding: 2px 7px;
+            font-size: 11.5px;
+            color: var(--ink-muted);
+            border: 1px solid var(--border-hairline);
+            border-radius: 4px;
+            background: var(--bg-panel);
+            pointer-events: none;
+        }
+
+        .search-clear-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 4px;
+            color: var(--ink-secondary);
+        }
+
+        .search-clear-btn:hover {
+            background: var(--bg-elevated);
+            color: var(--ink-primary);
+        }
+
+        .search-clear-btn.is-hidden {
+            display: none;
+        }
+
+        .search-footer {
+            position: relative;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 10px;
+            font-size: 12.5px;
+            color: var(--ink-secondary);
+        }
+
+        .search-mode-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: var(--accent-signal-soft);
+            color: var(--accent-signal);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .search-mode-badge.is-hidden {
+            display: none;
+        }
+
+        /* Mobile inline filters (hidden on desktop) */
+        .mobile-filters {
+            display: none;
+        }
+
+        /* Ledger Toolbar */
+        .ledger-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-strong);
+        }
+
+        .result-summary {
+            font-size: 13px;
+            color: var(--ink-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .text-action-btn {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--ink-secondary);
+            padding: 4px 6px;
+            border-radius: 4px;
+        }
+
+        .text-action-btn:hover {
+            color: var(--ink-primary);
+            background: var(--bg-hover-subtle);
+        }
+
+        /* FAQ Ledger List */
+        .faq-ledger {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .faq-row {
+            border-bottom: 1px solid var(--border-hairline);
+            border-left: 3px solid transparent;
+            transition: border-left-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .faq-row.is-open {
+            border-left-color: var(--accent-signal);
+            background: var(--bg-row-open);
+        }
+
+        .faq-row.is-highlighted {
+            border-left-color: var(--accent-signal);
+            background: var(--accent-signal-soft);
+        }
+
+        .faq-trigger {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 18px 18px 18px 16px;
+            text-align: left;
+        }
+
+        .faq-trigger-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .faq-trigger:hover .faq-question-text {
+            color: var(--ink-hover);
+        }
+
+        .faq-meta-line {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 8px;
+            margin-bottom: 6px;
+        }
+
+        .card-code-group {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .edition-tag {
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 4px;
+        }
+
+        .edition-tag.is-base {
+            color: var(--accent-signal);
+            background: var(--accent-signal-soft);
+        }
+
+        .edition-tag.is-exp {
+            color: var(--accent-orbit);
+            background: var(--accent-orbit-soft);
+        }
+
+        .category-tag {
+            font-size: 12px;
+            color: var(--ink-secondary);
+        }
+
+        .card-code-tag {
+            font-family: var(--font-display);
+            font-variant-numeric: tabular-nums;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink-primary);
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            padding: 1px 7px;
+            border-radius: 4px;
+        }
+
+        .faq-question-text {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--ink-primary);
+            line-height: 1.48;
+            word-break: keep-all;
+        }
+
+        .faq-toggle-indicator {
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            margin-top: 2px;
+            color: var(--ink-muted);
+            transition: transform 0.15s ease, color 0.15s ease;
+        }
+
+        .faq-row.is-open .faq-toggle-indicator {
+            transform: rotate(45deg);
+            color: var(--accent-signal);
+        }
+
+        /* Answer Panel: Full-width unified frame aligned with trigger edges */
+        .faq-answer-panel {
+            padding: 0 18px 20px 16px;
+        }
+
+        .faq-answer-panel.is-hidden {
+            display: none;
+        }
+
+        .faq-answer-frame {
+            width: 100%;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+
+        .faq-answer-body,
+        .faq-en-box {
+            width: 100%;
+            padding: 18px 20px;
+            font-size: 14.5px;
+            line-height: 1.72;
+            overflow-wrap: break-word;
+        }
+
+        .faq-answer-body {
+            color: var(--ink-body);
+        }
+
+        .faq-answer-body p,
+        .faq-en-content p {
+            margin: 0 0 10px;
+        }
+
+        .faq-answer-body p:last-child,
+        .faq-en-content p:last-child {
+            margin-bottom: 0;
+        }
+
+        .faq-answer-body ul,
+        .faq-answer-body ol,
+        .faq-en-content ul,
+        .faq-en-content ol {
+            margin: 8px 0;
+            padding-left: 20px;
+        }
+
+        .faq-answer-body a,
+        .faq-en-content a {
+            color: var(--accent-signal);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .faq-answer-body code,
+        .faq-en-content code {
+            font-size: 13px;
+            padding: 1px 5px;
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-hairline);
+            border-radius: 4px;
+        }
+
+        .faq-en-box {
+            background: var(--bg-en-box);
+            border-top: 1px solid var(--border-hairline);
+            color: var(--ink-en-body);
+        }
+
+        .faq-en-box.is-hidden {
+            display: none;
+        }
+
+        .faq-en-header {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border-hairline);
+        }
+
+        .faq-en-badge {
+            flex-shrink: 0;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--accent-orbit);
+            background: var(--accent-orbit-soft);
+            padding: 1px 6px;
+            border-radius: 4px;
+        }
+
+        .faq-en-question {
+            font-size: 14.5px;
+            font-weight: 600;
+            color: var(--ink-primary);
+            line-height: 1.48;
+        }
+
+        .faq-actions {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 20px;
+            border-top: 1px solid var(--border-hairline);
+            background: var(--bg-actions);
+        }
+
+        .faq-action-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .action-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 11px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--ink-secondary);
+            background: var(--bg-panel);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-sm);
+            transition: border-color 0.15s ease, color 0.15s ease;
+        }
+
+        .action-chip:hover {
+            border-color: var(--border-strong);
+            color: var(--ink-primary);
+        }
+
+        .action-chip[aria-expanded="true"] {
+            border-color: var(--accent-orbit);
+            color: var(--ink-primary);
+        }
+
+        /* Empty & Status States */
+        .state-panel {
+            padding: 48px 20px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-hairline);
+        }
+
+        .state-title {
+            margin: 0 0 8px;
+            font-size: 15.5px;
+            font-weight: 600;
+            color: var(--ink-primary);
+        }
+
+        .state-desc {
+            margin: 0 0 18px;
+            font-size: 13.5px;
+            color: var(--ink-secondary);
+        }
+
+        .state-panel.is-error .state-title {
+            color: var(--danger);
+        }
+
+        .primary-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--accent-signal);
+            color: var(--accent-signal-ink);
+            font-size: 13.5px;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+        }
+
+        .primary-btn:hover {
+            filter: brightness(1.06);
+        }
+
+        /* Responsive: Mobile & Tablet */
+        @media (max-width: 959px) {
+            .app-shell {
+                display: block;
+            }
+
+            .mobile-topbar {
+                position: sticky;
+                top: 0;
+                z-index: 40;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 10px 14px;
+                background: var(--bg-topbar);
+                backdrop-filter: blur(8px);
+                border-bottom: 1px solid var(--border-hairline);
+            }
+
+            .mobile-brand {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                min-width: 0;
+            }
+
+            .mobile-brand .brand-title {
+                font-size: 16.5px;
+                white-space: nowrap;
+            }
+
+            .mobile-topbar-actions {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                flex-shrink: 0;
+            }
+
+            .mobile-topbar .lang-switch {
+                width: auto;
+            }
+
+            .mobile-topbar .lang-btn {
+                padding: 5px 8px;
+            }
+
+            .rail {
+                position: fixed;
+                top: 0;
+                left: 0;
+                z-index: 50;
+                width: min(300px, 84vw);
+                height: 100vh;
+                background: var(--bg-canvas);
+                transform: translateX(-100%);
+                transition: transform 0.2s ease;
+                box-shadow: var(--shadow-drawer);
+            }
+
+            .rail.is-drawer-open {
+                transform: translateX(0);
+            }
+
+            .mobile-drawer-backdrop.is-open {
+                display: block;
+                position: fixed;
+                inset: 0;
+                z-index: 45;
+                background: var(--bg-backdrop);
+            }
+
+            .main-column {
+                padding: 16px 16px 56px;
+            }
+
+            .search-console {
+                padding: 16px;
+                margin-bottom: 14px;
+            }
+
+            .console-title {
+                font-size: 18px;
+            }
+
+            .kbd-hint {
+                display: none;
+            }
+
+            .mobile-filters {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                margin-bottom: 16px;
+            }
+
+            .mobile-category-strip {
+                display: flex;
+                gap: 6px;
+                overflow-x: auto;
+                padding-bottom: 4px;
+                scrollbar-width: none;
+            }
+
+            .mobile-category-strip::-webkit-scrollbar {
+                display: none;
+            }
+
+            .mobile-cat-pill {
+                flex-shrink: 0;
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 6px 11px;
+                font-size: 13px;
+                color: var(--ink-secondary);
+                background: var(--bg-panel);
+                border: 1px solid var(--border-hairline);
+                border-radius: 999px;
+            }
+
+            .mobile-cat-pill.is-active {
+                background: var(--accent-signal-soft);
+                border-color: var(--accent-signal);
+                color: var(--ink-primary);
+                font-weight: 600;
+            }
+
+            .faq-trigger {
+                padding: 15px 12px;
+            }
+
+            .faq-question-text {
+                font-size: 15px;
+            }
+
+            .faq-answer-panel {
+                padding: 0 12px 16px;
+            }
+
+            .faq-answer-body,
+            .faq-en-box {
+                padding: 14px 16px;
+            }
+
+            .faq-actions {
+                padding: 10px 16px;
+            }
+
+            .toast {
+                left: 16px;
+                right: 16px;
+                bottom: 16px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
         }
     </style>
+
+    <!-- Google tag (gtag.js) - GA4 트래픽 및 맞춤 이벤트 추적 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-D8WD3NKS7N"></script>
+    <script src="./shared.js"></script>
 </head>
-<body class="min-h-screen py-10 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-4xl mx-auto">
-        <!-- 상단 알림 토스트 -->
-        <div id="toast" role="status" aria-live="polite" class="hidden fixed top-6 left-1/2 transform -translate-x-1/2 bg-[#161b22]/95 border border-[#58a6ff] text-white px-5 py-3 rounded-2xl shadow-2xl z-50 text-sm font-medium transition-all flex items-center gap-2.5 backdrop-blur-md">
-            <span id="toast-icon">✨</span>
-            <span id="toast-msg">알림</span>
-        </div>
+<body>
+    <!-- 상태 알림 토스트 -->
+    <div id="toast" role="status" aria-live="polite" class="toast is-hidden">
+        <span class="toast-dot" aria-hidden="true"></span>
+        <span id="toast-msg">알림</span>
+    </div>
 
-        <!-- 상단 네비게이션: 캐시 새로고침 버튼 (좌측) & 언어 선택 (우측) -->
-        <div class="flex justify-between items-center mb-6">
-            <button onclick="forceReload()" class="px-3.5 py-1.5 rounded-xl bg-[#161b22] hover:bg-[#21262d] border border-[#30363d] hover:border-[#58a6ff] text-xs sm:text-sm font-medium text-gray-300 hover:text-white transition-all inline-flex items-center gap-1.5 shadow-sm cursor-pointer">
-                <span class="text-sm">🔄</span>
-                <span id="reload-btn-text">캐시 새로고침</span>
+    <!-- 모바일 상단 바 -->
+    <header class="mobile-topbar">
+        <div class="mobile-brand">
+            <button type="button" id="mobileMenuBtn" class="icon-action-btn" aria-expanded="false" aria-controls="controlRail" aria-label="도구 및 룰북 메뉴 열기">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                <span id="mobile-menu-label">도구·룰북</span>
             </button>
-
-            <div class="inline-flex rounded-xl p-1 bg-[#161b22] border border-[#30363d] gap-1">
-                <button onclick="setLanguage('KO')" id="lang-KO" class="lang-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm transition-all">🇰🇷 한국어</button>
-                <button onclick="setLanguage('EN')" id="lang-EN" class="lang-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm transition-all">🇺🇸 English</button>
+            <span class="brand-title">SETI FAQ</span>
+        </div>
+        <div class="mobile-topbar-actions">
+            <button type="button" id="themeToggleMobile" onclick="toggleTheme()" class="icon-action-btn is-icon-only" aria-label="테마 전환">
+                <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+            <div class="lang-switch" role="group" aria-label="Language">
+                <button type="button" onclick="setLanguage('KO')" id="lang-KO-mobile" class="lang-btn">KO</button>
+                <button type="button" onclick="setLanguage('EN')" id="lang-EN-mobile" class="lang-btn">EN</button>
             </div>
         </div>
+    </header>
 
-        <header class="text-center mb-8">
-            <h1 id="header-title" class="text-3xl sm:text-4xl font-bold text-white mb-2">🛸 SETI 보드게임 FAQ</h1>
-            <p id="header-sub" class="text-gray-400 text-sm sm:text-base mb-4">규칙, 에라타 및 카드 검색 시스템</p>
-            
-            <!-- 상단 외부 링크 및 드롭다운 버튼 영역 -->
-            <div class="flex flex-wrap justify-center items-center gap-2.5 text-xs">
-                <!-- 외계종 발견 랜더마이저 버튼 -->
-                <a href="./randomizer.html" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-blue-900/60 to-purple-900/60 hover:from-blue-800/80 hover:to-purple-800/80 border border-blue-500/50 hover:border-blue-400 text-white font-semibold transition-all shadow-md">
-                    <span>👾</span>
-                    <span id="link-alien-randomizer">외계종 발견 랜더마이저</span>
-                    <span class="text-gray-400 text-[10px]">→</span>
-                </a>
+    <div id="drawerBackdrop" class="mobile-drawer-backdrop" aria-hidden="true"></div>
 
-                <a href="./solar-system.html" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-blue-900/60 to-purple-900/60 hover:from-blue-800/80 hover:to-purple-800/80 border border-blue-500/50 hover:border-blue-400 text-white font-semibold transition-all shadow-md"><span>☀️</span><span id="link-solar-simulator">태양계 시뮬레이터</span><span aria-hidden="true">→</span></a>
-                <!-- 공식 룰북 드롭다운 메뉴 -->
-                <div class="relative inline-block text-left" id="rulebookDropdownContainer">
-                    <button id="rulebook-button" aria-expanded="false" aria-controls="rulebookDropdownMenu" onclick="toggleRulebookDropdown(event)" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#161b22] hover:bg-[#21262d] border border-[#30363d] hover:border-[#58a6ff] text-gray-200 hover:text-white transition-all shadow-sm cursor-pointer focus:outline-none">
-                        <span>📖</span>
-                        <span id="rulebook-btn-text">공식 룰북</span>
-                        <span class="text-[10px] text-gray-400">▼</span>
-                    </button>
-
-                    <!-- 드롭다운 메뉴 본체 -->
-                    <div id="rulebookDropdownMenu" class="hidden absolute left-1/2 transform -translate-x-1/2 mt-2 w-56 rounded-xl bg-[#161b22] border border-[#30363d] shadow-2xl py-2 z-50 text-left">
-                        <div class="px-3 py-1 text-[11px] font-semibold text-gray-400 uppercase tracking-wider border-b border-[#21262d] mb-1" id="rulebook-menu-title">
-                            공식 PDF 다운로드
+    <div class="app-shell">
+        <!-- 좌측 컨트롤 레일 (모바일에서는 드로어) -->
+        <aside id="controlRail" class="rail" aria-label="필터 및 참고 자료">
+            <div class="brand-block">
+                <div class="brand-top">
+                    <h1 id="header-title" class="brand-title">SETI FAQ</h1>
                         </div>
-                        <a id="rb-link-base" href="" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-3.5 py-2 text-xs text-gray-300 hover:text-white hover:bg-[#21262d] transition-colors">
-                            <span>📦</span> <span id="rb-text-base">본판 룰북</span> <span class="ml-auto text-[10px] text-gray-500">PDF ↗</span>
-                        </a>
-                        <a id="rb-link-base-alien" href="" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-3.5 py-2 text-xs text-gray-300 hover:text-white hover:bg-[#21262d] transition-colors">
-                            <span>👽</span> <span id="rb-text-base-alien">본판 외계종</span> <span class="ml-auto text-[10px] text-gray-500">PDF ↗</span>
-                        </a>
-                        <a id="rb-link-aid" href="" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-3.5 py-2 text-xs text-gray-300 hover:text-white hover:bg-[#21262d] transition-colors">
-                            <span>📋</span> <span id="rb-text-aid">요약표</span> <span class="ml-auto text-[10px] text-gray-500">PDF ↗</span>
-                        </a>
-                        <div class="border-t border-[#21262d] my-1"></div>
-                        <a id="rb-link-exp" href="" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-3.5 py-2 text-xs text-gray-300 hover:text-white hover:bg-[#21262d] transition-colors">
-                            <span>🛸</span> <span id="rb-text-exp">확장 룰북</span> <span class="ml-auto text-[10px] text-gray-500">PDF ↗</span>
-                        </a>
-                        <a id="rb-link-exp-alien" href="" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-3.5 py-2 text-xs text-gray-300 hover:text-white hover:bg-[#21262d] transition-colors">
-                            <span>🌌</span> <span id="rb-text-exp-alien">확장 외계종</span> <span class="ml-auto text-[10px] text-gray-500">PDF ↗</span>
-                        </a>
+                <p id="header-sub" class="brand-sub">규칙, 에라타 및 카드 검색 레퍼런스</p>
+            </div>
+
+            <div class="utility-stack">
+                <div class="lang-switch" role="group" aria-label="언어 선택">
+                    <button type="button" onclick="setLanguage('KO')" id="lang-KO" class="lang-btn">한국어</button>
+                    <button type="button" onclick="setLanguage('EN')" id="lang-EN" class="lang-btn">English</button>
+                </div>
+                <div class="utility-actions">
+                    <button type="button" id="themeToggleBtn" onclick="toggleTheme()" class="icon-action-btn">
+                        <svg class="theme-icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                        <svg class="theme-icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                        <span id="theme-btn-text">일반모드</span>
+                    </button>
+                    <button type="button" id="reloadBtn" onclick="refreshFaqData()" class="icon-action-btn">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                        <span id="reload-btn-text">새로고침</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 1차 구분 탭 -->
+            <section class="rail-section" aria-labelledby="edition-heading">
+                <h2 id="edition-heading" class="rail-heading">구분</h2>
+                <div class="edition-tabs" role="group" aria-label="본판/확장 구분">
+                    <button type="button" onclick="setEdition('전체')" id="tab-전체" class="tab-btn is-active" aria-pressed="true">
+                        <span id="label-all">전체</span>
+                        <span id="count-all" class="tab-count">-</span>
+                    </button>
+                    <button type="button" onclick="setEdition('본판')" id="tab-본판" class="tab-btn" aria-pressed="false">
+                        <span id="label-base">본판</span>
+                        <span id="count-base" class="tab-count">-</span>
+                    </button>
+                    <button type="button" onclick="setEdition('확장')" id="tab-확장" class="tab-btn" aria-pressed="false">
+                        <span id="label-exp">확장</span>
+                        <span id="count-exp" class="tab-count">-</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 카테고리 필터 -->
+            <section class="rail-section" aria-labelledby="category-heading">
+                <h2 id="category-heading" class="rail-heading">카테고리</h2>
+                <nav id="categoryContainer" class="category-list" aria-label="세부 카테고리"></nav>
+            </section>
+
+            <div class="ref-divider" role="separator"></div>
+
+            <!-- 동반 도구 및 외부 자료 -->
+            <section class="rail-section" aria-labelledby="tools-heading">
+                <h2 id="tools-heading" class="rail-heading">도구 및 공식 자료</h2>
+                <nav class="ref-links" aria-label="관련 도구 및 외부 링크">
+                    <a href="./randomizer.html" class="ref-link is-primary-tool">
+                        <span id="link-alien-randomizer">외계종 발견 랜더마이저</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                    </a>
+                    <a href="./solar-system.html" class="ref-link is-primary-tool">
+                        <span id="link-solar-simulator">태양계 시뮬레이터</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                    </a>
+
+                    <details class="rulebook-details" id="rulebookDetails">
+                        <summary>
+                            <span id="rulebook-btn-text">공식 룰북 PDF</span>
+                            <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                        </summary>
+                        <div class="rulebook-sublist">
+                            <a id="rb-link-base" href="" target="_blank" rel="noopener noreferrer" class="ref-link"><span id="rb-text-base">본판 룰북</span></a>
+                            <a id="rb-link-base-alien" href="" target="_blank" rel="noopener noreferrer" class="ref-link"><span id="rb-text-base-alien">본판 외계종</span></a>
+                            <a id="rb-link-aid" href="" target="_blank" rel="noopener noreferrer" class="ref-link"><span id="rb-text-aid">요약표</span></a>
+                            <a id="rb-link-exp" href="" target="_blank" rel="noopener noreferrer" class="ref-link"><span id="rb-text-exp">확장 룰북</span></a>
+                            <a id="rb-link-exp-alien" href="" target="_blank" rel="noopener noreferrer" class="ref-link"><span id="rb-text-exp-alien">확장 외계종</span></a>
+                        </div>
+                    </details>
+
+                    <a href="https://seti-solarsystem.czechgames.com/" target="_blank" rel="noopener noreferrer" class="ref-link">
+                        <span id="link-randomizer">CGE 태양계 랜더마이저</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>
+                    </a>
+                    <a href="https://boardgamegeek.com/thread/3392878/official-faq-plus-cards-clarification" target="_blank" rel="noopener noreferrer" class="ref-link">
+                        <span id="link-bgg-base">BGG 본판 FAQ 원본</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>
+                    </a>
+                    <a href="https://boardgamegeek.com/thread/3602459/official-space-agencies-faq-plus-cards-clarificati" target="_blank" rel="noopener noreferrer" class="ref-link">
+                        <span id="link-bgg-exp">BGG 확장 FAQ 원본</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>
+                    </a>
+                </nav>
+            </section>
+        </aside>
+
+        <!-- 메인 검색 콘솔 및 FAQ 원장 -->
+        <main class="main-column">
+            <section class="search-console" aria-label="FAQ 검색">
+                <svg class="orbital-motif" width="240" height="240" viewBox="0 0 240 240" fill="none" aria-hidden="true">
+                    <circle cx="120" cy="120" r="34" stroke="var(--accent-signal)" stroke-width="1"/>
+                    <circle cx="120" cy="120" r="68" stroke="var(--accent-orbit)" stroke-width="1" stroke-dasharray="4 6"/>
+                    <circle cx="120" cy="120" r="102" stroke="var(--ink-secondary)" stroke-width="1"/>
+                    <circle cx="154" cy="120" r="3.5" fill="var(--accent-signal)"/>
+                    <circle cx="72" cy="72" r="3" fill="var(--accent-orbit)"/>
+                </svg>
+
+                <div class="console-head">
+                    <h2 id="console-title" class="console-title">규칙 및 카드 검색</h2>
+                    <span id="data-status" class="console-meta">데이터 동기화 중</span>
+                </div>
+
+                <div class="search-field-wrap">
+                    <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+                    </svg>
+                    <input type="text" id="searchInput" class="search-input" autocomplete="off" spellcheck="false" aria-label="FAQ 검색" placeholder="질문, 규칙, 카드 번호(15, #15, ET.1) 입력">
+                    <div class="search-right-controls">
+                        <button type="button" id="searchClearBtn" class="search-clear-btn is-hidden" aria-label="검색어 지우기">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                        </button>
+                        <kbd class="kbd-hint" aria-hidden="true">/</kbd>
                     </div>
                 </div>
 
-                <!-- 태양계 랜더마이저 버튼 -->
-                <a href="https://seti-solarsystem.czechgames.com/" target="_blank" rel="noopener noreferrer" 
-                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#161b22] hover:bg-[#21262d] border border-[#30363d] hover:border-[#58a6ff] text-gray-300 hover:text-white transition-all shadow-sm">
-                    <span>🪐</span>
-                    <span id="link-randomizer">태양계 랜더마이저</span>
-                    <span class="text-gray-500 text-[10px]">↗</span>
-                </a>
+                <div class="search-footer">
+                    <span id="search-tip">15 또는 #15는 카드 15번, ET.1은 외계종 카드 1번만 정확히 검색합니다.</span>
+                    <span id="searchModeBadge" class="search-mode-badge is-hidden"></span>
+                </div>
+            </section>
 
-                <!-- BGG 공식 FAQ 링크 버튼들 -->
-                <a href="https://boardgamegeek.com/thread/3392878/official-faq-plus-cards-clarification" target="_blank" rel="noopener noreferrer" 
-                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#161b22] hover:bg-[#21262d] border border-[#30363d] hover:border-[#58a6ff] text-gray-300 hover:text-white transition-all shadow-sm">
-                    <span class="text-blue-400">📦</span>
-                    <span id="link-bgg-base">BGG 본판 FAQ 원본</span>
-                    <span class="text-gray-500 text-[10px]">↗</span>
-                </a>
-                <a href="https://boardgamegeek.com/thread/3602459/official-space-agencies-faq-plus-cards-clarificati" target="_blank" rel="noopener noreferrer" 
-                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#161b22] hover:bg-[#21262d] border border-[#30363d] hover:border-[#58a6ff] text-gray-300 hover:text-white transition-all shadow-sm">
-                    <span class="text-purple-400">🛸</span>
-                    <span id="link-bgg-exp">BGG 확장 FAQ 원본</span>
-                    <span class="text-gray-500 text-[10px]">↗</span>
-                </a>
+            <!-- 모바일 전용 빠른 필터 -->
+            <section class="mobile-filters" aria-label="모바일 빠른 필터">
+                <div class="edition-tabs" role="group" aria-label="모바일 본판/확장 구분">
+                    <button type="button" onclick="setEdition('전체')" id="mob-tab-전체" class="tab-btn is-active" aria-pressed="true">
+                        <span id="mob-label-all">전체</span>
+                        <span id="mob-count-all" class="tab-count">-</span>
+                    </button>
+                    <button type="button" onclick="setEdition('본판')" id="mob-tab-본판" class="tab-btn" aria-pressed="false">
+                        <span id="mob-label-base">본판</span>
+                        <span id="mob-count-base" class="tab-count">-</span>
+                    </button>
+                    <button type="button" onclick="setEdition('확장')" id="mob-tab-확장" class="tab-btn" aria-pressed="false">
+                        <span id="mob-label-exp">확장</span>
+                        <span id="mob-count-exp" class="tab-count">-</span>
+                    </button>
+                </div>
+                <div id="mobileCategoryContainer" class="mobile-category-strip" aria-label="모바일 카테고리"></div>
+            </section>
+
+            <!-- 결과 요약 및 일괄 제어 툴바 -->
+            <div class="ledger-toolbar">
+                <div id="resultSummary" class="result-summary">불러오는 중...</div>
+                <div class="toolbar-actions">
+                    <button type="button" id="toggleAllBtn" onclick="toggleAllVisible()" class="text-action-btn">모두 펼치기</button>
+                </div>
             </div>
-        </header>
 
-        <!-- 1차 구분 탭 (전체 / 본판 / 확장) -->
-        <div class="flex justify-center gap-3 mb-6">
-            <button onclick="setEdition('전체')" id="tab-전체" class="tab-btn active px-5 py-2.5 rounded-xl text-sm sm:text-base transition-all flex items-center gap-2">
-                <span>🌐</span> <span id="label-all">전체</span>
-            </button>
-            <button onclick="setEdition('본판')" id="tab-본판" class="tab-btn px-5 py-2.5 rounded-xl text-sm sm:text-base transition-all flex items-center gap-2">
-                <span>📦</span> <span id="label-base">본판</span>
-            </button>
-            <button onclick="setEdition('확장')" id="tab-확장" class="tab-btn px-5 py-2.5 rounded-xl text-sm sm:text-base transition-all flex items-center gap-2">
-                <span>🛸</span> <span id="label-exp">확장</span>
-            </button>
-        </div>
-
-        <!-- 검색창 -->
-        <div class="mb-6">
-            <div class="relative">
-                <input type="text" id="searchInput" aria-label="FAQ 검색 / Search FAQs" placeholder="질문 제목, 답변 내용, 카드 번호(예: 15, #15, ET.1) 검색..." 
-                       class="w-full bg-[#161b22] border border-[#30363d] rounded-xl px-5 py-3.5 text-white placeholder-gray-500 focus:outline-none focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff] text-base">
-                <span class="absolute right-4 top-3.5 text-gray-500">🔍</span>
+            <!-- FAQ 목록 원장 -->
+            <div id="faqList" class="faq-ledger">
+                <div class="state-panel">
+                    <p id="loading-text" class="state-title">FAQ 데이터를 불러오는 중입니다.</p>
+                </div>
             </div>
-            <p id="search-tip" class="text-xs text-gray-500 mt-2 px-1">💡 팁: 15 또는 #15는 카드 15번, ET.1은 외계종 카드 1번만 검색합니다.</p>
-        </div>
-
-        <!-- 세부 카테고리 필터 버튼 -->
-        <div id="categoryContainer" class="flex flex-wrap gap-2 mb-8 justify-center"></div>
-
-        <!-- FAQ 목록 -->
-        <div id="faqList" class="space-y-4">
-            <div class="text-center py-12 text-gray-400">FAQ 데이터를 불러오는 중입니다...</div>
-        </div>
+        </main>
     </div>
 
     <script src="./faq.js"></script>
