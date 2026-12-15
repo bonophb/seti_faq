@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow, noarchive">
-    <meta name="theme-color" content="#0b1320">
+    <meta name="theme-color" id="metaThemeColor" content="#0b1320">
     <title>SETI FAQ (Dev Preview)</title>
 
     <link rel="icon" type="image/png" href="../icon-192.png">
@@ -14,21 +14,52 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap">
 
+    <script>
+        // Prevent theme flash before first paint: follow OS/browser preference on first visit.
+        (function initThemeEarly() {
+            var saved = null;
+            try { saved = localStorage.getItem('seti_theme'); } catch (e) {}
+            var theme = (saved === 'light' || saved === 'dark')
+                ? saved
+                : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', theme);
+            var meta = document.getElementById('metaThemeColor');
+            if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b1320' : '#f4f7fb');
+        })();
+    </script>
+
     <style>
-        :root {
+        /* Dark Mode (Default Observatory Star-Chart Palette) */
+        :root,
+        :root[data-theme="dark"] {
+            color-scheme: dark;
             --bg-canvas: #0b1320;
             --bg-panel: #121d2f;
             --bg-elevated: #17253b;
+            --bg-topbar: rgba(11, 19, 32, 0.94);
+            --bg-row-open: rgba(18, 29, 47, 0.42);
+            --bg-en-box: rgba(11, 19, 32, 0.52);
+            --bg-actions: rgba(11, 19, 32, 0.28);
+            --bg-hover-subtle: rgba(255, 255, 255, 0.035);
+            --bg-backdrop: rgba(5, 10, 18, 0.65);
             --border-hairline: #22324a;
             --border-strong: #33496a;
             --ink-primary: #eaf0f8;
+            --ink-body: #dbe5f4;
+            --ink-en-body: #c2d1e5;
             --ink-secondary: #8ea2be;
             --ink-muted: #667b99;
+            --ink-hover: #ffffff;
             --accent-signal: #e5a93c;
+            --accent-signal-ink: #0b1320;
             --accent-signal-soft: rgba(229, 169, 60, 0.14);
+            --accent-signal-border: rgba(229, 169, 60, 0.34);
             --accent-orbit: #5bb8c9;
             --accent-orbit-soft: rgba(91, 184, 201, 0.14);
             --danger: #e06c75;
+            --motif-opacity: 0.22;
+            --shadow-elevated: 0 12px 32px rgba(4, 8, 15, 0.55);
+            --shadow-drawer: 16px 0 40px rgba(0, 0, 0, 0.55);
             --font-display: 'Space Grotesk', 'Pretendard Variable', 'Pretendard', system-ui, sans-serif;
             --font-body: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             --radius-sm: 6px;
@@ -36,12 +67,43 @@
             --rail-width: 268px;
         }
 
+        /* Light Mode (Observatory Daylight Technical Manual Palette) */
+        :root[data-theme="light"] {
+            color-scheme: light;
+            --bg-canvas: #f4f7fb;
+            --bg-panel: #ffffff;
+            --bg-elevated: #e9eff7;
+            --bg-topbar: rgba(244, 247, 251, 0.94);
+            --bg-row-open: rgba(255, 255, 255, 0.85);
+            --bg-en-box: #f0f4fa;
+            --bg-actions: #f7f9fc;
+            --bg-hover-subtle: rgba(15, 27, 45, 0.04);
+            --bg-backdrop: rgba(15, 27, 45, 0.42);
+            --border-hairline: #d4dfec;
+            --border-strong: #b5c5da;
+            --ink-primary: #0f1b2d;
+            --ink-body: #1e2e45;
+            --ink-en-body: #374b66;
+            --ink-secondary: #475b75;
+            --ink-muted: #5c6f8a;
+            --ink-hover: #000000;
+            --accent-signal: #a66308;
+            --accent-signal-ink: #ffffff;
+            --accent-signal-soft: rgba(166, 99, 8, 0.10);
+            --accent-signal-border: rgba(166, 99, 8, 0.28);
+            --accent-orbit: #0e7285;
+            --accent-orbit-soft: rgba(14, 114, 133, 0.10);
+            --danger: #c43642;
+            --motif-opacity: 0.28;
+            --shadow-elevated: 0 12px 28px rgba(15, 27, 45, 0.14);
+            --shadow-drawer: 16px 0 36px rgba(15, 27, 45, 0.18);
+        }
+
         *, *::before, *::after {
             box-sizing: border-box;
         }
 
         html {
-            color-scheme: dark;
             background-color: var(--bg-canvas);
         }
 
@@ -84,12 +146,12 @@
             gap: 10px;
             max-width: min(420px, calc(100vw - 32px));
             padding: 12px 16px;
-            background: var(--bg-elevated);
+            background: var(--bg-panel);
             border: 1px solid var(--accent-signal);
             border-radius: var(--radius-md);
             color: var(--ink-primary);
             font-size: 13.5px;
-            box-shadow: 0 12px 32px rgba(4, 8, 15, 0.55);
+            box-shadow: var(--shadow-elevated);
         }
 
         .toast.is-hidden {
@@ -123,7 +185,7 @@
             border-right: 1px solid var(--border-hairline);
             display: flex;
             flex-direction: column;
-            gap: 24px;
+            gap: 22px;
             scrollbar-width: thin;
             scrollbar-color: var(--border-strong) transparent;
         }
@@ -155,7 +217,7 @@
             font-weight: 600;
             color: var(--accent-signal);
             background: var(--accent-signal-soft);
-            border: 1px solid rgba(229, 169, 60, 0.32);
+            border: 1px solid var(--accent-signal-border);
             border-radius: 4px;
             padding: 2px 6px;
         }
@@ -167,7 +229,13 @@
             line-height: 1.45;
         }
 
-        /* Language & Utility Row */
+        /* Language, Theme & Refresh Controls */
+        .utility-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
         .utility-row {
             display: flex;
             align-items: center;
@@ -175,8 +243,15 @@
             gap: 8px;
         }
 
+        .utility-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
         .lang-switch {
             display: inline-flex;
+            width: 100%;
             background: var(--bg-panel);
             border: 1px solid var(--border-hairline);
             border-radius: var(--radius-sm);
@@ -184,7 +259,8 @@
         }
 
         .lang-btn {
-            padding: 5px 11px;
+            flex: 1;
+            padding: 5px 10px;
             font-size: 12.5px;
             font-weight: 600;
             border-radius: 4px;
@@ -198,24 +274,32 @@
 
         .lang-btn.is-active {
             background: var(--accent-signal);
-            color: #0b1320;
+            color: var(--accent-signal-ink);
         }
 
         .icon-action-btn {
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 6px;
             padding: 6px 10px;
             font-size: 12.5px;
+            font-weight: 500;
             color: var(--ink-secondary);
+            background: var(--bg-panel);
             border: 1px solid var(--border-hairline);
             border-radius: var(--radius-sm);
-            transition: border-color 0.15s ease, color 0.15s ease;
+            transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+            white-space: nowrap;
         }
 
         .icon-action-btn:hover {
             border-color: var(--border-strong);
             color: var(--ink-primary);
+        }
+
+        .icon-action-btn.is-icon-only {
+            padding: 6px 8px;
         }
 
         .icon-action-btn.is-spinning svg {
@@ -225,6 +309,12 @@
         @keyframes spin {
             to { transform: rotate(360deg); }
         }
+
+        /* Theme Icon Visibility */
+        .theme-icon-sun { display: none; }
+        .theme-icon-moon { display: block; }
+        :root[data-theme="dark"] .theme-icon-sun { display: block; }
+        :root[data-theme="dark"] .theme-icon-moon { display: none; }
 
         /* Rail Sections */
         .rail-section {
@@ -283,6 +373,7 @@
 
         .tab-btn.is-active .tab-count {
             color: var(--accent-signal);
+            font-weight: 600;
         }
 
         /* Category List */
@@ -306,7 +397,7 @@
         }
 
         .category-btn:hover {
-            background: rgba(255, 255, 255, 0.03);
+            background: var(--bg-hover-subtle);
             color: var(--ink-primary);
         }
 
@@ -353,7 +444,7 @@
         }
 
         .ref-link:hover {
-            background: rgba(255, 255, 255, 0.03);
+            background: var(--bg-hover-subtle);
             color: var(--ink-primary);
         }
 
@@ -384,7 +475,7 @@
         }
 
         .rulebook-details summary:hover {
-            background: rgba(255, 255, 255, 0.03);
+            background: var(--bg-hover-subtle);
         }
 
         .rulebook-details[open] summary .chevron-icon {
@@ -443,7 +534,7 @@
             width: 240px;
             height: 240px;
             pointer-events: none;
-            opacity: 0.22;
+            opacity: var(--motif-opacity);
         }
 
         .console-head {
@@ -606,7 +697,7 @@
 
         .text-action-btn:hover {
             color: var(--ink-primary);
-            background: rgba(255, 255, 255, 0.04);
+            background: var(--bg-hover-subtle);
         }
 
         /* FAQ Ledger List */
@@ -623,7 +714,7 @@
 
         .faq-row.is-open {
             border-left-color: var(--accent-signal);
-            background: rgba(18, 29, 47, 0.42);
+            background: var(--bg-row-open);
         }
 
         .faq-row.is-highlighted {
@@ -647,15 +738,22 @@
         }
 
         .faq-trigger:hover .faq-question-text {
-            color: #ffffff;
+            color: var(--ink-hover);
         }
 
         .faq-meta-line {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 8px;
+            gap: 6px 8px;
             margin-bottom: 6px;
+        }
+
+        .card-code-group {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
         }
 
         .edition-tag {
@@ -745,7 +843,7 @@
         }
 
         .faq-answer-body {
-            color: #dbe5f4;
+            color: var(--ink-body);
         }
 
         .faq-answer-body p,
@@ -783,9 +881,9 @@
         }
 
         .faq-en-box {
-            background: rgba(11, 19, 32, 0.52);
+            background: var(--bg-en-box);
             border-top: 1px solid var(--border-hairline);
-            color: #c2d1e5;
+            color: var(--ink-en-body);
         }
 
         .faq-en-box.is-hidden {
@@ -827,7 +925,7 @@
             gap: 10px;
             padding: 10px 20px;
             border-top: 1px solid var(--border-hairline);
-            background: rgba(11, 19, 32, 0.28);
+            background: var(--bg-actions);
         }
 
         .faq-action-group {
@@ -844,7 +942,7 @@
             font-size: 12.5px;
             font-weight: 500;
             color: var(--ink-secondary);
-            background: var(--bg-canvas);
+            background: var(--bg-panel);
             border: 1px solid var(--border-hairline);
             border-radius: var(--radius-sm);
             transition: border-color 0.15s ease, color 0.15s ease;
@@ -890,7 +988,7 @@
             gap: 6px;
             padding: 8px 16px;
             background: var(--accent-signal);
-            color: #0b1320;
+            color: var(--accent-signal-ink);
             font-size: 13.5px;
             font-weight: 600;
             border-radius: var(--radius-sm);
@@ -913,9 +1011,9 @@
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                gap: 10px;
-                padding: 12px 16px;
-                background: rgba(11, 19, 32, 0.94);
+                gap: 8px;
+                padding: 10px 14px;
+                background: var(--bg-topbar);
                 backdrop-filter: blur(8px);
                 border-bottom: 1px solid var(--border-hairline);
             }
@@ -924,16 +1022,27 @@
                 display: flex;
                 align-items: center;
                 gap: 8px;
+                min-width: 0;
             }
 
             .mobile-brand .brand-title {
-                font-size: 17px;
+                font-size: 16.5px;
+                white-space: nowrap;
             }
 
             .mobile-topbar-actions {
                 display: flex;
                 align-items: center;
-                gap: 8px;
+                gap: 6px;
+                flex-shrink: 0;
+            }
+
+            .mobile-topbar .lang-switch {
+                width: auto;
+            }
+
+            .mobile-topbar .lang-btn {
+                padding: 5px 8px;
             }
 
             .rail {
@@ -946,7 +1055,7 @@
                 background: var(--bg-canvas);
                 transform: translateX(-100%);
                 transition: transform 0.2s ease;
-                box-shadow: 16px 0 40px rgba(0, 0, 0, 0.55);
+                box-shadow: var(--shadow-drawer);
             }
 
             .rail.is-drawer-open {
@@ -958,7 +1067,7 @@
                 position: fixed;
                 inset: 0;
                 z-index: 45;
-                background: rgba(5, 10, 18, 0.65);
+                background: var(--bg-backdrop);
             }
 
             .main-column {
@@ -1045,6 +1154,12 @@
             }
         }
 
+        @media (max-width: 419px) {
+            .mobile-brand .dev-pill {
+                display: none;
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
                 animation-duration: 0.01ms !important;
@@ -1063,6 +1178,7 @@
         }
 
         const LANGUAGE_KEY = 'seti_language';
+        const THEME_KEY = 'seti_theme';
 
         function readPreference(key) {
             try { return localStorage.getItem(key); } catch (error) { return null; }
@@ -1070,6 +1186,26 @@
 
         function writePreference(key, value) {
             try { localStorage.setItem(key, value); return true; } catch (error) { return false; }
+        }
+
+        function getSystemTheme() {
+            return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+                ? 'dark'
+                : 'light';
+        }
+
+        function detectTheme() {
+            const saved = readPreference(THEME_KEY);
+            return (saved === 'light' || saved === 'dark') ? saved : getSystemTheme();
+        }
+
+        function applyThemePreference(theme, persist = false) {
+            const resolved = (theme === 'light' || theme === 'dark') ? theme : getSystemTheme();
+            if (persist) writePreference(THEME_KEY, resolved);
+            document.documentElement.setAttribute('data-theme', resolved);
+            const meta = document.getElementById('metaThemeColor');
+            if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0b1320' : '#f4f7fb');
+            return resolved;
         }
 
         function detectLanguage() {
@@ -1099,6 +1235,10 @@
             if (event.key === LANGUAGE_KEY && ['KO', 'EN'].includes(event.newValue) &&
                 typeof setLanguage === 'function') {
                 setLanguage(event.newValue, 'sync');
+            }
+            if (event.key === THEME_KEY && ['light', 'dark'].includes(event.newValue) &&
+                typeof setTheme === 'function') {
+                setTheme(event.newValue, false);
             }
         });
 
@@ -1162,6 +1302,10 @@
             <span class="dev-pill">DEV</span>
         </div>
         <div class="mobile-topbar-actions">
+            <button type="button" id="themeToggleMobile" onclick="toggleTheme()" class="icon-action-btn is-icon-only" aria-label="테마 전환">
+                <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
             <div class="lang-switch" role="group" aria-label="Language">
                 <button type="button" onclick="setLanguage('KO')" id="lang-KO-mobile" class="lang-btn">KO</button>
                 <button type="button" onclick="setLanguage('EN')" id="lang-EN-mobile" class="lang-btn">EN</button>
@@ -1182,15 +1326,22 @@
                 <p id="header-sub" class="brand-sub">규칙, 에라타 및 카드 검색 레퍼런스</p>
             </div>
 
-            <div class="utility-row">
+            <div class="utility-stack">
                 <div class="lang-switch" role="group" aria-label="언어 선택">
                     <button type="button" onclick="setLanguage('KO')" id="lang-KO" class="lang-btn">한국어</button>
-                    <button type="button" onclick="setLanguage('EN')" id="lang-EN" class="lang-btn">EN</button>
+                    <button type="button" onclick="setLanguage('EN')" id="lang-EN" class="lang-btn">English</button>
                 </div>
-                <button type="button" id="reloadBtn" onclick="refreshFaqData()" class="icon-action-btn">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-                    <span id="reload-btn-text">새로고침</span>
-                </button>
+                <div class="utility-actions">
+                    <button type="button" id="themeToggleBtn" onclick="toggleTheme()" class="icon-action-btn">
+                        <svg class="theme-icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                        <svg class="theme-icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                        <span id="theme-btn-text">일반모드</span>
+                    </button>
+                    <button type="button" id="reloadBtn" onclick="refreshFaqData()" class="icon-action-btn">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                        <span id="reload-btn-text">새로고침</span>
+                    </button>
+                </div>
             </div>
 
             <!-- 1차 구분 탭 -->
@@ -1267,11 +1418,11 @@
         <main class="main-column">
             <section class="search-console" aria-label="FAQ 검색">
                 <svg class="orbital-motif" width="240" height="240" viewBox="0 0 240 240" fill="none" aria-hidden="true">
-                    <circle cx="120" cy="120" r="34" stroke="#e5a93c" stroke-width="1"/>
-                    <circle cx="120" cy="120" r="68" stroke="#5bb8c9" stroke-width="1" stroke-dasharray="4 6"/>
-                    <circle cx="120" cy="120" r="102" stroke="#8ea2be" stroke-width="1"/>
-                    <circle cx="154" cy="120" r="3.5" fill="#e5a93c"/>
-                    <circle cx="72" cy="72" r="3" fill="#5bb8c9"/>
+                    <circle cx="120" cy="120" r="34" stroke="var(--accent-signal)" stroke-width="1"/>
+                    <circle cx="120" cy="120" r="68" stroke="var(--accent-orbit)" stroke-width="1" stroke-dasharray="4 6"/>
+                    <circle cx="120" cy="120" r="102" stroke="var(--ink-secondary)" stroke-width="1"/>
+                    <circle cx="154" cy="120" r="3.5" fill="var(--accent-signal)"/>
+                    <circle cx="72" cy="72" r="3" fill="var(--accent-orbit)"/>
                 </svg>
 
                 <div class="console-head">

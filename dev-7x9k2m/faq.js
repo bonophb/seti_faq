@@ -86,6 +86,10 @@ const i18n = {
         placeholder: '질문, 규칙, 카드 번호(15, #15, ET.1) 입력',
         tip: '15 또는 #15는 카드 15번, ET.1은 외계종 카드 1번만 정확히 검색합니다.',
         reloadText: '새로고침',
+        themeToLight: '일반모드',
+        themeToDark: '다크모드',
+        themeToLightAria: '일반모드로 전환',
+        themeToDarkAria: '다크모드로 전환',
         alienRandomizer: '외계종 발견 랜더마이저',
         solarSimulator: '태양계 시뮬레이터',
         randomizer: 'CGE 태양계 랜더마이저',
@@ -126,6 +130,10 @@ const i18n = {
         placeholder: 'Search rules, answers, or card # (15, #15, ET.1)',
         tip: '15 or #15 matches card 15 only; ET.1 matches alien card 1 only.',
         reloadText: 'Refresh',
+        themeToLight: 'Light',
+        themeToDark: 'Dark',
+        themeToLightAria: 'Switch to light mode',
+        themeToDarkAria: 'Switch to dark mode',
         alienRandomizer: 'Alien Discovery Randomizer',
         solarSimulator: 'Solar System Simulator',
         randomizer: 'CGE Solar System Randomizer',
@@ -156,6 +164,7 @@ const i18n = {
 
 let faqData = [];
 let currentLang = detectLanguage();
+let currentTheme = detectTheme();
 let currentEdition = '전체';
 let currentCategory = '전체';
 let isLoaded = false;
@@ -176,6 +185,155 @@ function showToast(msg) {
     toastTimer = setTimeout(() => toast.classList.add('is-hidden'), 2600);
 }
 
+// Theme controls: first visit follows OS/browser; manual toggle persists.
+function updateThemeButtons() {
+    const t = i18n[currentLang];
+    const isDark = currentTheme === 'dark';
+    const label = isDark ? t.themeToLight : t.themeToDark;
+    const ariaLabel = isDark ? t.themeToLightAria : t.themeToDarkAria;
+
+    const desktopText = document.getElementById('theme-btn-text');
+    const desktopBtn = document.getElementById('themeToggleBtn');
+    const mobileBtn = document.getElementById('themeToggleMobile');
+
+    if (desktopText) desktopText.textContent = label;
+    if (desktopBtn) {
+        desktopBtn.setAttribute('aria-label', ariaLabel);
+        desktopBtn.setAttribute('title', ariaLabel);
+        desktopBtn.setAttribute('aria-pressed', String(isDark));
+    }
+    if (mobileBtn) {
+        mobileBtn.setAttribute('aria-label', ariaLabel);
+        mobileBtn.setAttribute('title', ariaLabel);
+        mobileBtn.setAttribute('aria-pressed', String(isDark));
+    }
+}
+
+function setTheme(theme, persist = true) {
+    currentTheme = applyThemePreference(theme, persist);
+    updateThemeButtons();
+}
+
+function toggleTheme() {
+    setTheme(currentTheme === 'dark' ? 'light' : 'dark', true);
+}
+
+if (window.matchMedia) {
+    const themeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleSystemThemeChange = event => {
+        const saved = readPreference(THEME_KEY);
+        if (saved !== 'light' && saved !== 'dark') {
+            setTheme(event.matches ? 'dark' : 'light', false);
+        }
+    };
+    if (typeof themeMedia.addEventListener === 'function') {
+        themeMedia.addEventListener('change', handleSystemThemeChange);
+    } else if (typeof themeMedia.addListener === 'function') {
+        themeMedia.addListener(handleSystemThemeChange);
+    }
+}
+
+// Card code parsing & multi-card title handling (e.g., "#ET.34 / #ET.38", "#ET.34 / 38", "#15, #16").
+const SINGLE_CARD_TOKEN_RE = /#\s*(?:(SE\s*EN)\s*0*(\d+)|(ET)\s*\.?\s*0*(\d+)|(S)\s*\.\s*0*(\d+)|0*(\d+))(?!\d)/gi;
+
+function canonicalizeCardParts(seEn, seNum, et, etNum, solo, soloNum, plainNum) {
+    if (seEn) return `#SE EN ${String(parseInt(seNum, 10)).padStart(2, '0')}`;
+    if (et) return `#ET.${parseInt(etNum, 10)}`;
+    if (solo) return `#S.${parseInt(soloNum, 10)}`;
+    if (plainNum) return `#${parseInt(plainNum, 10)}`;
+    return '';
+}
+
+function getCardPrefix(code) {
+    if (/^#SE EN /i.test(code)) return '#SE EN ';
+    if (/^#ET\./i.test(code)) return '#ET.';
+    if (/^#S\./i.test(code)) return '#S.';
+    return '#';
+}
+
+function parseLeadingCardCodes(questionText) {
+    const raw = String(questionText || '').trim();
+    if (!raw.startsWith('#')) {
+        return { codes: [], title: raw };
+    }
+
+    const firstRe = /^#\s*(?:(SE\s*EN)\s*0*(\d+)|(ET)\s*\.?\s*0*(\d+)|(S)\s*\.\s*0*(\d+)|0*(\d+))(?!\d)/i;
+    const firstMatch = raw.match(firstRe);
+    if (!firstMatch) {
+        return { codes: [], title: raw };
+    }
+
+    const codes = [canonicalizeCardParts(
+        firstMatch[1], firstMatch[2], firstMatch[3], firstMatch[4], firstMatch[5], firstMatch[6], firstMatch[7]
+    )];
+    let lastPrefix = getCardPrefix(codes[0]);
+    let cursor = firstMatch[0].length;
+
+    // Consume additional consecutive card codes separated by /, ,, &, +, ·
+    // Supports both full forms ("#ET.34 / #ET.38") and shorthand ("#ET.34 / 38", "#15 / 16").
+    const nextTokenRe = /^\s*(?:\/|&|,|\+|·)\s*(?:#\s*(?:(SE\s*EN)\s*0*(\d+)|(ET)\s*\.?\s*0*(\d+)|(S)\s*\.\s*0*(\d+)|0*(\d+))|(?:(ET)\s*\.?\s*0*(\d+)|(S)\s*\.\s*0*(\d+)|0*(\d+)))(?!\d)/i;
+
+    while (cursor < raw.length) {
+        const rest = raw.slice(cursor);
+        const nextMatch = rest.match(nextTokenRe);
+        if (!nextMatch) break;
+
+        let code = '';
+        if (nextMatch[1] || nextMatch[3] || nextMatch[5] || nextMatch[7]) {
+            code = canonicalizeCardParts(
+                nextMatch[1], nextMatch[2], nextMatch[3], nextMatch[4], nextMatch[5], nextMatch[6], nextMatch[7]
+            );
+            lastPrefix = getCardPrefix(code);
+        } else if (nextMatch[8]) {
+            code = `#ET.${parseInt(nextMatch[9], 10)}`;
+            lastPrefix = '#ET.';
+        } else if (nextMatch[10]) {
+            code = `#S.${parseInt(nextMatch[11], 10)}`;
+            lastPrefix = '#S.';
+        } else if (nextMatch[12]) {
+            const num = parseInt(nextMatch[12], 10);
+            code = lastPrefix === '#SE EN '
+                ? `#SE EN ${String(num).padStart(2, '0')}`
+                : `${lastPrefix}${num}`;
+        }
+
+        if (code && !codes.includes(code)) codes.push(code);
+        cursor += nextMatch[0].length;
+    }
+
+    const remainder = raw.slice(cursor).replace(/^\s*[-:|]\s*/, '').trim();
+
+    // If the remainder itself contains another card reference (e.g. "#ET.34 카드A / #ET.38 카드B"),
+    // collect all codes for the badge strip AND keep the original title so card-to-name pairing stays clear.
+    const extraMatches = Array.from(remainder.matchAll(SINGLE_CARD_TOKEN_RE));
+    if (extraMatches.length > 0) {
+        extraMatches.forEach(m => {
+            const c = canonicalizeCardParts(m[1], m[2], m[3], m[4], m[5], m[6], m[7]);
+            if (c && !codes.includes(c)) codes.push(c);
+        });
+        return { codes, title: raw };
+    }
+
+    return {
+        codes,
+        title: remainder || raw
+    };
+}
+
+function collectAllCardCodes(questionText) {
+    const found = new Set();
+    const leading = parseLeadingCardCodes(questionText);
+    leading.codes.forEach(c => found.add(c));
+
+    const text = String(questionText || '');
+    for (const m of text.matchAll(SINGLE_CARD_TOKEN_RE)) {
+        const c = canonicalizeCardParts(m[1], m[2], m[3], m[4], m[5], m[6], m[7]);
+        if (c) found.add(c);
+    }
+    return found;
+}
+
+// Data adapter: keep future JSON migration isolated here.
 function normalizeSheetRow(item, idx) {
     const cat_ko = item['카테고리 (KO)'] ? item['카테고리 (KO)'].trim() : (item['카테고리'] ? item['카테고리'].trim() : '기타');
     const cat_en = item['카테고리 (EN)'] ? item['카테고리 (EN)'].trim() : (categoryMap[cat_ko] || cat_ko);
@@ -188,6 +346,11 @@ function normalizeSheetRow(item, idx) {
     const q_en = item['질문 (EN)'] ? item['질문 (EN)'].trim() : q_ko;
     const a_en = item['답변 (EN)'] ? item['답변 (EN)'].trim() : a_ko;
 
+    const codeSet = new Set([
+        ...collectAllCardCodes(q_ko),
+        ...collectAllCardCodes(q_en)
+    ]);
+
     return {
         id: idx,
         faqId: (item['ID'] || '').trim().toLowerCase(),
@@ -197,16 +360,8 @@ function normalizeSheetRow(item, idx) {
         q_ko,
         a_ko,
         q_en,
-        a_en
-    };
-}
-
-function extractLeadingCardCode(questionText) {
-    const match = String(questionText || '').match(/^(#(?:SE\s*EN\s*\d+|ET\s*\.?\s*\d+|S\.\d+|\d+))\s*[-:]?\s*(.+)$/i);
-    if (!match) return { code: '', title: questionText };
-    return {
-        code: match[1].replace(/\s+/g, ' ').toUpperCase(),
-        title: match[2].trim() || questionText
+        a_en,
+        cardCodes: Array.from(codeSet)
     };
 }
 
@@ -268,6 +423,7 @@ function setLanguage(lang, source = 'user') {
     document.getElementById('mob-label-base').textContent = t.base;
     document.getElementById('mob-label-exp').textContent = t.exp;
 
+    updateThemeButtons();
     updateRulebookLinks(lang);
     updateTabCounts();
     renderCategories();
@@ -367,22 +523,41 @@ function getFaqSearchText(item) {
         template.innerHTML = formatFaqAnswer(value).replace(/<br\s*\/?\s*>|<\/(?:p|li|ul|ol|pre|blockquote)>/gi, ' ');
         return normalizeSearchText(Array.from(template.content.childNodes, node => node.textContent).join(''));
     }
+    const codeSet = new Set(Array.isArray(item.cardCodes) && item.cardCodes.length
+        ? item.cardCodes
+        : [...collectAllCardCodes(item.q_ko), ...collectAllCardCodes(item.q_en)]);
     const fields = {
         questions: [item.q_ko, item.q_en].map(normalizeSearchText),
-        answers: [item.a_ko, item.a_en].map(answerText)
+        answers: [item.a_ko, item.a_en].map(answerText),
+        cardCodes: codeSet
     };
     faqSearchCache.set(item, fields);
     return fields;
 }
 
 function getCardNumberPattern(query) {
-    const match = normalizeSearchText(query).match(/^#?\s*(?:(et)\s*\.?\s*)?(\d+)$/i);
+    const normalized = normalizeSearchText(query);
+    const match = normalized.match(/^#?\s*(?:(et)\s*\.?\s*|(s)\s*\.\s*)?(\d+)$/i);
     if (!match) return null;
-    const number = match[2].replace(/^0+(?=\d)/, '');
-    const prefix = match[1] ? '#\\s*et\\s*\\.?\\s*' : '#\\s*';
+    const number = String(parseInt(match[3], 10));
+    if (match[1]) {
+        return {
+            canonical: `#ET.${number}`,
+            regex: new RegExp('#\\s*et\\s*\\.?\\s*0*' + number + '(?!\\d)', 'i'),
+            label: `#ET.${number}`
+        };
+    }
+    if (match[2]) {
+        return {
+            canonical: `#S.${number}`,
+            regex: new RegExp('#\\s*s\\s*\\.\\s*0*' + number + '(?!\\d)', 'i'),
+            label: `#S.${number}`
+        };
+    }
     return {
-        regex: new RegExp(prefix + '0*' + number + '(?!\\d)', 'i'),
-        label: match[1] ? `#ET.${number}` : `#${number}`
+        canonical: `#${number}`,
+        regex: new RegExp('#\\s*0*' + number + '(?!\\d)', 'i'),
+        label: `#${number}`
     };
 }
 
@@ -467,9 +642,9 @@ function renderFAQs() {
         if (!matchesEdition || !matchesCategory) return false;
         if (!rawQuery) return true;
 
-        const { questions, answers } = getFaqSearchText(item);
+        const { questions, answers, cardCodes } = getFaqSearchText(item);
         if (cardMatch) {
-            return questions.some(text => cardMatch.regex.test(text));
+            return cardCodes.has(cardMatch.canonical) || questions.some(text => cardMatch.regex.test(text));
         }
         const fields = [...questions, ...answers];
         if (!terms.every(term => fields.some(text => text.includes(term)))) return false;
@@ -508,17 +683,21 @@ function renderFAQs() {
         const catLabel = currentLang === 'EN' ? item.cat_en : item.cat_ko;
         const slug = generateFaqSlug(item, item.id);
         const fullQuestion = currentLang === 'EN' ? (item.q_en || item.q_ko) : (item.q_ko || item.q_en);
-        const { code, title } = extractLeadingCardCode(fullQuestion);
+        const { codes, title } = parseLeadingCardCodes(fullQuestion);
         const displayAnswer = formatFaqAnswer(currentLang === 'EN' ? (item.a_en || item.a_ko) : (item.a_ko || item.a_en));
         const isOpen = openFaqIds.has(item.id);
         const hasEnOriginal = currentLang === 'KO' && item.a_en && item.a_en !== item.a_ko;
+
+        const cardBadgesHtml = codes.length
+            ? `<span class="card-code-group">${codes.map(code => `<span class="card-code-tag">${escapeHtml(code)}</span>`).join('')}</span>`
+            : '';
 
         return `
         <article class="faq-row${isOpen ? ' is-open' : ''}" id="faq-card-${item.id}">
             <button type="button" id="faq-toggle-${item.id}" class="faq-trigger" aria-expanded="${isOpen}" aria-controls="answer-${item.id}" onclick="toggleFAQ(${item.id})">
                 <div class="faq-trigger-main">
                     <div class="faq-meta-line">
-                        ${code ? `<span class="card-code-tag">${escapeHtml(code)}</span>` : ''}
+                        ${cardBadgesHtml}
                         <span class="edition-tag ${isExp ? 'is-exp' : 'is-base'}">${escapeHtml(edLabel)}</span>
                         <span class="category-tag">${escapeHtml(catLabel)}</span>
                     </div>
@@ -794,5 +973,6 @@ window.addEventListener('keydown', event => {
 
 window.addEventListener('hashchange', checkDeepLink);
 
+setTheme(currentTheme, false);
 setLanguage(currentLang, 'system');
 loadCSV(false);
