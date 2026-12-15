@@ -530,26 +530,31 @@ function renderFAQs() {
             </button>
 
             <div id="answer-${item.id}" class="faq-answer-panel${isOpen ? '' : ' is-hidden'}">
-                <div class="faq-answer-body">${displayAnswer}</div>
-                ${hasEnOriginal ? `
-                    <div id="en-box-${item.id}" class="faq-en-box is-hidden">
-                        <div class="faq-en-question">${escapeHtml(item.q_en)}</div>
-                        <div>${formatFaqAnswer(item.a_en)}</div>
-                    </div>
-                ` : ''}
-                <div class="faq-actions">
-                    <div class="faq-action-group">
-                        ${hasEnOriginal ? `
-                            <button type="button" id="en-toggle-${item.id}" class="action-chip" aria-expanded="false" aria-controls="en-box-${item.id}" onclick="toggleEnOriginal(${item.id})">
-                                <span>${escapeHtml(t.enOriginal)}</span>
+                <div class="faq-answer-frame">
+                    <div class="faq-answer-body">${displayAnswer}</div>
+                    ${hasEnOriginal ? `
+                        <div id="en-box-${item.id}" class="faq-en-box is-hidden">
+                            <div class="faq-en-header">
+                                <span class="faq-en-badge">EN</span>
+                                <div class="faq-en-question">${escapeHtml(item.q_en)}</div>
+                            </div>
+                            <div class="faq-en-content">${formatFaqAnswer(item.a_en)}</div>
+                        </div>
+                    ` : ''}
+                    <div class="faq-actions">
+                        <div class="faq-action-group">
+                            ${hasEnOriginal ? `
+                                <button type="button" id="en-toggle-${item.id}" class="action-chip" aria-expanded="false" aria-controls="en-box-${item.id}" onclick="toggleEnOriginal(${item.id})">
+                                    <span>${escapeHtml(t.enOriginal)}</span>
+                                </button>
+                            ` : ''}
+                        </div>
+                        <div class="faq-action-group">
+                            <button type="button" class="action-chip" onclick="copyFaqLink('${slug}', event)">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                                <span>${escapeHtml(t.copyLink)}</span>
                             </button>
-                        ` : ''}
-                    </div>
-                    <div class="faq-action-group">
-                        <button type="button" class="action-chip" onclick="copyFaqLink('${slug}', event)">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-                            <span>${escapeHtml(t.copyLink)}</span>
-                        </button>
+                        </div>
                     </div>
                 </div>
             </div>

@@ -33,7 +33,7 @@
             --font-body: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             --radius-sm: 6px;
             --radius-md: 10px;
-            --rail-width: 272px;
+            --rail-width: 268px;
         }
 
         *, *::before, *::after {
@@ -108,7 +108,7 @@
         .app-shell {
             display: grid;
             grid-template-columns: var(--rail-width) minmax(0, 1fr);
-            max-width: 1240px;
+            max-width: 1120px;
             margin: 0 auto;
             min-height: 100vh;
         }
@@ -421,8 +421,8 @@
         /* Main Reading Column */
         .main-column {
             min-width: 0;
-            padding: 28px 40px 72px;
-            max-width: 900px;
+            width: 100%;
+            padding: 28px 36px 72px;
         }
 
         /* Hero: Signal Search Console */
@@ -623,7 +623,7 @@
 
         .faq-row.is-open {
             border-left-color: var(--accent-signal);
-            background: rgba(18, 29, 47, 0.55);
+            background: rgba(18, 29, 47, 0.42);
         }
 
         .faq-row.is-highlighted {
@@ -637,7 +637,7 @@
             justify-content: space-between;
             align-items: flex-start;
             gap: 16px;
-            padding: 18px 16px 18px 14px;
+            padding: 18px 18px 18px 16px;
             text-align: left;
         }
 
@@ -697,8 +697,8 @@
             font-size: 16px;
             font-weight: 600;
             color: var(--ink-primary);
-            line-height: 1.45;
-            max-width: 72ch;
+            line-height: 1.48;
+            word-break: keep-all;
         }
 
         .faq-toggle-indicator {
@@ -718,46 +718,63 @@
             color: var(--accent-signal);
         }
 
-        /* Answer Body */
+        /* Answer Panel: Full-width unified frame aligned with trigger edges */
         .faq-answer-panel {
-            padding: 0 18px 20px 14px;
+            padding: 0 18px 20px 16px;
         }
 
         .faq-answer-panel.is-hidden {
             display: none;
         }
 
-        .faq-answer-body {
-            max-width: 72ch;
-            padding: 14px 16px;
+        .faq-answer-frame {
+            width: 100%;
             background: var(--bg-panel);
             border: 1px solid var(--border-hairline);
             border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+
+        .faq-answer-body,
+        .faq-en-box {
+            width: 100%;
+            padding: 18px 20px;
             font-size: 14.5px;
             line-height: 1.72;
+            overflow-wrap: break-word;
+        }
+
+        .faq-answer-body {
             color: #dbe5f4;
         }
 
-        .faq-answer-body p {
+        .faq-answer-body p,
+        .faq-en-content p {
             margin: 0 0 10px;
         }
 
-        .faq-answer-body p:last-child {
+        .faq-answer-body p:last-child,
+        .faq-en-content p:last-child {
             margin-bottom: 0;
         }
 
-        .faq-answer-body ul, .faq-answer-body ol {
+        .faq-answer-body ul,
+        .faq-answer-body ol,
+        .faq-en-content ul,
+        .faq-en-content ol {
             margin: 8px 0;
             padding-left: 20px;
         }
 
-        .faq-answer-body a {
+        .faq-answer-body a,
+        .faq-en-content a {
             color: var(--accent-signal);
             text-decoration: underline;
             text-underline-offset: 3px;
         }
 
-        .faq-answer-body code {
+        .faq-answer-body code,
+        .faq-en-content code {
             font-size: 13px;
             padding: 1px 5px;
             background: var(--bg-canvas);
@@ -766,38 +783,51 @@
         }
 
         .faq-en-box {
-            max-width: 72ch;
-            margin-top: 10px;
-            padding: 14px 16px;
-            background: rgba(11, 19, 32, 0.7);
-            border: 1px solid var(--border-hairline);
-            border-left: 2px solid var(--accent-orbit);
-            border-radius: var(--radius-sm);
-            font-size: 13.5px;
-            line-height: 1.65;
-            color: var(--ink-secondary);
+            background: rgba(11, 19, 32, 0.52);
+            border-top: 1px solid var(--border-hairline);
+            color: #c2d1e5;
         }
 
         .faq-en-box.is-hidden {
             display: none;
         }
 
-        .faq-en-question {
-            font-weight: 600;
-            color: var(--ink-primary);
-            padding-bottom: 8px;
-            margin-bottom: 8px;
+        .faq-en-header {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
             border-bottom: 1px solid var(--border-hairline);
         }
 
+        .faq-en-badge {
+            flex-shrink: 0;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--accent-orbit);
+            background: var(--accent-orbit-soft);
+            padding: 1px 6px;
+            border-radius: 4px;
+        }
+
+        .faq-en-question {
+            font-size: 14.5px;
+            font-weight: 600;
+            color: var(--ink-primary);
+            line-height: 1.48;
+        }
+
         .faq-actions {
+            width: 100%;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            max-width: 72ch;
-            margin-top: 12px;
+            padding: 10px 20px;
+            border-top: 1px solid var(--border-hairline);
+            background: rgba(11, 19, 32, 0.28);
         }
 
         .faq-action-group {
@@ -988,7 +1018,7 @@
             }
 
             .faq-trigger {
-                padding: 15px 10px 15px 12px;
+                padding: 15px 12px;
             }
 
             .faq-question-text {
@@ -996,7 +1026,16 @@
             }
 
             .faq-answer-panel {
-                padding: 0 10px 16px 12px;
+                padding: 0 12px 16px;
+            }
+
+            .faq-answer-body,
+            .faq-en-box {
+                padding: 14px 16px;
+            }
+
+            .faq-actions {
+                padding: 10px 16px;
             }
 
             .toast {
