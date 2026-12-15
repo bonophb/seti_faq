@@ -267,25 +267,31 @@
         /* Instrument Two-Column Layout */
         .sim-grid {
             display: grid;
-            grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+            grid-template-columns: minmax(0, 1fr) 360px;
             gap: 24px;
             align-items: start;
         }
 
-        /* Deep-Space Viewport Frame (Keeps board cutouts razor-sharp in both light & dark modes) */
+        /* Deep-Space Viewport Frame (Crops 184px outer transparent padding of wheel4-cutout.png) */
         .board-stage {
-            padding: 18px;
+            padding: 10px;
             background: var(--bg-board-stage);
             border: 1px solid var(--border-strong);
             border-radius: var(--radius-md);
+            overflow: hidden;
         }
 
         .board {
+            --solar-base: 1125;
+            --solar-crop: 184;
+            --solar-visible: calc(var(--solar-base) - var(--solar-crop) * 2);
             position: relative;
             width: 100%;
-            max-width: 600px;
+            max-width: 680px;
             aspect-ratio: 1;
             margin: 0 auto;
+            overflow: hidden;
+            border-radius: 6px;
             isolation: isolate;
         }
 
@@ -294,12 +300,20 @@
             left: 50%;
             top: 50%;
             height: auto;
+            max-width: none;
             transform: translate(-50%, -50%) rotate(0deg);
             transform-origin: 50% 50%;
             transition: transform 0.35s ease-in-out;
             user-select: none;
             pointer-events: none;
         }
+
+        /* Proportions relative to cropped visible viewport (1125 - 184*2 = 757px) */
+        #wheel4 { width: 148.612946%; width: calc(1125 / var(--solar-visible) * 100%); z-index: 0; }
+        #wheel3 { width: 92.734478%;  width: calc(702 / var(--solar-visible) * 100%);  z-index: 1; }
+        #wheel2 { width: 72.391017%;  width: calc(548 / var(--solar-visible) * 100%);  z-index: 2; }
+        #wheel1 { width: 52.443857%;  width: calc(397 / var(--solar-visible) * 100%);  z-index: 3; }
+        #sun    { width: 12.549538%;  width: calc(95 / var(--solar-visible) * 100%);   z-index: 4; }
 
         #sun {
             animation: sun-drift 120s linear infinite;
@@ -507,7 +521,7 @@
             }
 
             .board-stage {
-                padding: 12px;
+                padding: 6px;
             }
 
             .btn-text-desktop {
@@ -578,11 +592,11 @@
         <div class="sim-grid">
             <div class="board-stage">
                 <div class="board" role="img" aria-label="4개의 회전판과 중앙 태양으로 구성된 태양계">
-                    <img id="wheel4" src="../assets/solar/wheel4-cutout.png" width="1125" height="1125" style="width:100%;z-index:0" alt="" draggable="false">
-                    <img id="wheel3" src="../assets/solar/wheel3-cutout.png" width="702" height="702" style="width:62.4%;z-index:1" alt="" draggable="false">
-                    <img id="wheel2" src="../assets/solar/wheel2-cutout.png" width="548" height="548" style="width:48.711111%;z-index:2" alt="" draggable="false">
-                    <img id="wheel1" src="../assets/solar/wheel1-cutout.png" width="397" height="397" style="width:35.288889%;z-index:3" alt="" draggable="false">
-                    <img id="sun" src="../assets/solar/sun-cutout.png" width="95" height="95" style="width:8.444444%;z-index:4" alt="" draggable="false">
+                    <img id="wheel4" src="../assets/solar/wheel4-cutout.png" width="1125" height="1125" alt="" draggable="false">
+                    <img id="wheel3" src="../assets/solar/wheel3-cutout.png" width="702" height="702" alt="" draggable="false">
+                    <img id="wheel2" src="../assets/solar/wheel2-cutout.png" width="548" height="548" alt="" draggable="false">
+                    <img id="wheel1" src="../assets/solar/wheel1-cutout.png" width="397" height="397" alt="" draggable="false">
+                    <img id="sun" src="../assets/solar/sun-cutout.png" width="95" height="95" alt="" draggable="false">
                 </div>
             </div>
 
